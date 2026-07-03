@@ -222,6 +222,38 @@ details.settings textarea{
   .right-col{position:static; max-height:none; overflow-y:visible;}
 }
 
+/* ---------- inline split picker ---------- */
+.split-picker{
+  background:#1C211C; border:1px solid var(--rule);
+  border-radius:6px; padding:10px; margin-top:8px;
+}
+.split-picker-label{
+  font-size:11px; color:var(--text-muted); text-transform:uppercase;
+  letter-spacing:.05em; margin-bottom:8px; display:block;
+}
+.split-words{
+  display:flex; flex-wrap:wrap; gap:4px; align-items:center;
+  font-family:'Tiro Devanagari Marathi',serif; font-size:16px;
+}
+.split-word{
+  background:var(--panel-2); border:1px solid var(--rule);
+  border-radius:4px; padding:3px 8px; cursor:default;
+  color:var(--text);
+}
+.split-divider{
+  width:3px; height:28px; background:var(--rule); border-radius:2px;
+  cursor:pointer; transition:background .15s, transform .15s;
+  flex-shrink:0; position:relative;
+}
+.split-divider:hover{ background:var(--accent); transform:scaleX(2); }
+.split-divider.chosen{ background:var(--accent); transform:scaleX(2.5); }
+.split-type-row{ margin-top:10px; }
+.split-preview{
+  margin-top:8px; font-size:12px; color:var(--text-muted);
+  line-height:1.6;
+}
+.split-preview span{ color:var(--text); font-family:'Tiro Devanagari Marathi',serif; font-size:14px; }
+
 /* ---------- restore banner ---------- */
 .restore-banner{
   display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
@@ -901,6 +933,8 @@ details.settings textarea{
       const el = uidMap.get(selectedAnnotationUid);
       if (!el){ selectedAnnotationUid = null; panel.innerHTML = emptyInspectorHTML(); return; }
       const words = Array.from(el.children).filter(c => c.tagName.toUpperCase() === "W");
+      const isSplitting = panel.dataset.splitUid === String(selectedAnnotationUid);
+
       panel.innerHTML =
         '<div class="insp-section">' +
           '<div class="insp-label">Selected annotation</div>' +
@@ -922,15 +956,40 @@ details.settings textarea{
             '<button class="btn" id="shrRightBtn">shrink right</button>' +
           '</div>' +
         '</div>' +
+
+        // ---- inline split UI ----
+        '<div class="insp-section" id="splitSection">' +
+          '<div class="insp-label">Split annotation</div>' +
+          (words.length < 2
+            ? '<div class="insp-empty">Need at least 2 words to split.</div>'
+            : '<div class="split-picker" id="splitPicker">' +
+                '<span class="split-picker-label">Click the gap where you want to split</span>' +
+                '<div class="split-words" id="splitWords">' +
+                  words.map((w,i) =>
+                    (i === 0 ? '' : '<div class="split-divider" data-after="' + (i-1) + '" title="Split here"></div>') +
+                    '<span class="split-word">' + escapeHtml(w.textContent.trim()) + '</span>'
+                  ).join("") +
+                '</div>' +
+                '<div class="split-type-row" id="splitTypeRow" style="display:none;">' +
+                  '<label class="insp-label" for="splitNewType" style="margin-top:8px;">Type for the NEW second part</label>' +
+                  '<input list="splitTypeOptions" id="splitNewType" placeholder="e.g. UNIT" style="width:100%;padding:7px 8px;background:#1C211C;border:1px solid var(--rule);color:var(--text);border-radius:5px;font-size:13px;margin-bottom:6px;">' +
+                  '<datalist id="splitTypeOptions">' + config.allowedTypes.map(t=>'<option value="'+escapeHtml(t)+'">').join("") + '</datalist>' +
+                  '<div class="split-preview" id="splitPreview"></div>' +
+                  '<button class="btn btn-primary" id="doSplitBtn" style="width:100%;margin-top:6px;">✂ Confirm split</button>' +
+                '</div>' +
+              '</div>'
+          ) +
+        '</div>' +
+
         '<div class="insp-section">' +
-          '<div class="insp-label">Actions</div>' +
+          '<div class="insp-label">Other actions</div>' +
           '<div class="btn-row">' +
-            '<button class="btn" id="splitBtn" ' + (words.length<2?'disabled':'') + '>Split\u2026</button>' +
             '<button class="btn" id="mergeBtn">Merge with\u2026</button>' +
             '<button class="btn btn-danger" id="deleteBtn">Delete tag</button>' +
           '</div>' +
         '</div>';
 
+      // wire up type save
       document.getElementById("saveTypeBtn").onclick = () => {
         const v = document.getElementById("typeSelect").value.trim();
         if (v) changeType(selectedAnnotationUid, v.toUpperCase());
@@ -942,10 +1001,53 @@ details.settings textarea{
       document.getElementById("deleteBtn").onclick = () => {
         if (confirm("Delete this annotation? Words will be kept as plain text.")) deleteAnnotation(selectedAnnotationUid);
       };
-      document.getElementById("splitBtn").onclick = () => openSplitPrompt(selectedAnnotationUid, words);
       document.getElementById("mergeBtn").onclick = () => {
         mergeModeFirstUid = selectedAnnotationUid; selectedAnnotationUid = null; render();
       };
+
+      // wire up inline split picker
+      if (words.length >= 2){
+        let chosenAfter = -1;
+        const uid = selectedAnnotationUid;
+
+        const dividers = panel.querySelectorAll(".split-divider");
+        const typeRow = document.getElementById("splitTypeRow");
+        const preview = document.getElementById("splitPreview");
+        const newTypeInput = document.getElementById("splitNewType");
+
+        function updateSplitPreview(){
+          if (chosenAfter < 0){ preview.innerHTML = ""; return; }
+          const part1 = words.slice(0, chosenAfter+1).map(w=>w.textContent.trim()).join(" ");
+          const part2 = words.slice(chosenAfter+1).map(w=>w.textContent.trim()).join(" ");
+          const t2 = newTypeInput.value.trim().toUpperCase() || "?";
+          preview.innerHTML =
+            "Part 1 (" + el.getAttribute("TYPE") + "): <span>" + escapeHtml(part1) + "</span><br>" +
+            "Part 2 (" + t2 + "): <span>" + escapeHtml(part2) + "</span>";
+        }
+
+        dividers.forEach(div => {
+          div.addEventListener("click", () => {
+            dividers.forEach(d => d.classList.remove("chosen"));
+            div.classList.add("chosen");
+            chosenAfter = Number(div.dataset.after);
+            typeRow.style.display = "block";
+            newTypeInput.value = el.getAttribute("TYPE") || "";
+            updateSplitPreview();
+            newTypeInput.focus();
+          });
+        });
+
+        newTypeInput && newTypeInput.addEventListener("input", updateSplitPreview);
+
+        const doSplitBtn = document.getElementById("doSplitBtn");
+        if (doSplitBtn){
+          doSplitBtn.onclick = () => {
+            if (chosenAfter < 0){ alert("Click a gap between words first to choose the split point."); return; }
+            const newType = (newTypeInput.value.trim().toUpperCase()) || el.getAttribute("TYPE");
+            splitAnnotation(uid, chosenAfter + 1, newType);
+          };
+        }
+      }
 
     } else if (selectedWordUids.size > 0){
       const words = Array.from(selectedWordUids).map(u => uidMap.get(u)).filter(Boolean);
