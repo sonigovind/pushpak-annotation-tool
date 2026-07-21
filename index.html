@@ -2,1456 +2,1096 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>पुष्पक — NE Annotation Correction Tool</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Marathi&family=Tiro+Devanagari+Hindi&family=Noto+Sans+Bengali:wght@400;500&family=Noto+Sans+Tamil:wght@400;500&family=Noto+Sans+Telugu:wght@400;500&family=Noto+Serif+Gujarati:wght@400;500&family=Noto+Sans+Gurmukhi:wght@400;500&family=Noto+Sans+Oriya:wght@400;500&family=Noto+Sans+Kannada:wght@400;500&family=Noto+Sans+Malayalam:wght@400;500&family=Noto+Nastaliq+Urdu:wght@400;500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script crossorigin src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/recharts@2/umd/Recharts.js"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Marathi&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body,#root{height:100%;font-family:'Inter',sans-serif;}
+body{overflow:hidden;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
 
-:root{
-  --bg:#181D19;
-  --panel:#202620;
-  --panel-2:#262D26;
-  --rule:#39423A;
-  --paper:#FAF7EE;
-  --ink:#221D16;
-  --muted-ink:#7A7261;
-  --accent:#CC9544;
-  --accent-soft:#3A3122;
-  --accent-2:#6FA88F;
-  --danger:#D2685F;
-  --danger-soft:#3A2624;
-  --text:#E8E4D8;
-  --text-muted:#9B9686;
-  --good:#7FB088;
-}
-*{box-sizing:border-box;}
-html,body{margin:0;padding:0;}
-body{
-  background:var(--bg);
-  color:var(--text);
-  font-family:'IBM Plex Sans', sans-serif;
-  font-size:14px;
-  line-height:1.5;
-}
-a{color:inherit;}
-button{font-family:inherit;}
-::selection{background:var(--accent); color:#1a1a1a;}
+/* ── theme ─────────────────────────────────────────────────────────────── */
+.app{--bg:#0d1117;--surf:#161b22;--surf2:#21262d;--border:#30363d;--text:#e6edf3;--text2:#8b949e;--accent:#7c6af7;--accentbg:rgba(124,106,247,.12);--good:#22c55e;--warn:#f59e0b;--danger:#ef4444;}
+.app.light{--bg:#f6f8fa;--surf:#ffffff;--surf2:#f0f2f5;--border:#d0d7de;--text:#1f2328;--text2:#656d76;--accent:#6366f1;--accentbg:rgba(99,102,241,.1);}
+.app{display:flex;flex-direction:column;height:100%;background:var(--bg);color:var(--text);transition:background .2s,color .2s;}
 
-.devanagari{font-family:'Tiro Devanagari Marathi','IBM Plex Sans', serif;}
-.mono{font-family:'IBM Plex Mono', monospace;}
+/* ── header ────────────────────────────────────────────────────────────── */
+.hdr{display:flex;align-items:center;gap:10px;padding:0 16px;height:52px;background:var(--surf);border-bottom:1px solid var(--border);flex-shrink:0;z-index:100;}
+.logo{font-weight:700;font-size:18px;background:linear-gradient(135deg,var(--accent),#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.3px;white-space:nowrap;}
+.logo-sub{font-size:11px;color:var(--text2);font-weight:400;-webkit-text-fill-color:var(--text2);margin-left:8px;}
+.hdr-gap{flex:1;}
+.iBtn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;color:var(--text2);cursor:pointer;border-radius:6px;transition:.15s;flex-shrink:0;}
+.iBtn:hover{background:var(--surf2);color:var(--text);}
+.iBtn:disabled{opacity:.35;cursor:not-allowed;}
+.iBtn.on{color:var(--accent);}
+.kpill{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surf2);color:var(--text);transition:.15s;white-space:nowrap;}
+.kpill:hover{border-color:var(--accent);color:var(--accent);}
+.kpill kbd{font-size:10px;background:var(--border);padding:1px 4px;border-radius:3px;font-family:'JetBrains Mono',monospace;}
+.hbtn{padding:6px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surf2);color:var(--text);transition:.15s;white-space:nowrap;}
+.hbtn:hover{border-color:var(--accent);color:var(--accent);}
 
-/* ---------- header ---------- */
-header.app-header{
-  display:flex; align-items:center; justify-content:space-between;
-  padding:18px 28px;
-  border-bottom:1px solid var(--rule);
-  background:linear-gradient(180deg, #1C2120, #181D19);
-}
-.brand{display:flex; align-items:baseline; gap:12px;}
-.brand .mark{
-  font-family:'Tiro Devanagari Marathi', serif;
-  font-size:26px; color:var(--accent); font-weight:700;
-}
-.brand .tagline{font-size:12px; color:var(--text-muted); letter-spacing:.04em;}
-.header-actions{display:flex; gap:8px; align-items:center;}
+/* ── layout ────────────────────────────────────────────────────────────── */
+.body{display:flex;flex:1;overflow:hidden;}
+.lsb{width:220px;flex-shrink:0;border-right:1px solid var(--border);background:var(--surf);display:flex;flex-direction:column;overflow:hidden;transition:width .2s;}
+.lsb.closed{width:0;border:none;}
+.ctr{flex:1;overflow-y:auto;padding:20px 22px 40px;}
+.rsb{width:300px;flex-shrink:0;border-left:1px solid var(--border);background:var(--surf);overflow-y:auto;transition:width .2s;}
+.rsb.closed{width:0;border:none;}
 
-/* ---------- buttons ---------- */
-.btn{
-  background:var(--panel-2); color:var(--text);
-  border:1px solid var(--rule); border-radius:5px;
-  padding:7px 12px; font-size:12.5px; font-weight:500;
-  cursor:pointer; transition:border-color .15s, background .15s;
-}
-.btn:hover{border-color:var(--accent); background:#2C3329;}
-.btn:active{transform:translateY(1px);}
-.btn:disabled{opacity:.4; cursor:not-allowed;}
-.btn-primary{background:var(--accent); border-color:var(--accent); color:#201A0E; font-weight:600;}
-.btn-primary:hover{background:#D9A658; border-color:#D9A658;}
-.btn-danger{background:var(--danger-soft); border-color:var(--danger); color:#F3BEB9;}
-.btn-danger:hover{background:var(--danger); color:#1a1a1a;}
-.btn-row{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
-.btn:focus-visible, input:focus-visible, select:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+/* ── left sidebar ──────────────────────────────────────────────────────── */
+.sb-prog{padding:10px 12px;border-bottom:1px solid var(--border);}
+.prog-lbl{font-size:11px;color:var(--text2);margin-bottom:5px;}
+.prog-track{height:5px;background:var(--border);border-radius:3px;}
+.prog-fill{height:5px;background:var(--accent);border-radius:3px;transition:width .4s;}
+.sb-sec{padding:8px 12px;border-bottom:1px solid var(--border);}
+.sb-sec-title{font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
+.lang-grid{display:flex;flex-wrap:wrap;gap:4px;}
+.lchip{display:flex;align-items:center;gap:4px;padding:3px 7px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surf2);color:var(--text2);transition:.12s;white-space:nowrap;}
+.lchip:hover{border-color:var(--accent);color:var(--accent);background:var(--accentbg);}
+.lchip.act{border-color:var(--accent);color:var(--accent);background:var(--accentbg);}
+.lchip .ns{font-size:12px;}
+.rtlbadge{font-size:9px;background:rgba(239,68,68,.15);color:#f87171;padding:1px 3px;border-radius:2px;}
+.ftabs{display:flex;gap:3px;padding:6px 10px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.ftab{padding:3px 7px;border-radius:4px;font-size:11px;cursor:pointer;border:1px solid transparent;color:var(--text2);transition:.1s;}
+.ftab:hover{background:var(--surf2);color:var(--text);}
+.ftab.act{background:var(--accentbg);color:var(--accent);border-color:var(--accent);}
+.sl{flex:1;overflow-y:auto;padding:4px 0;}
+.si{display:flex;align-items:center;gap:6px;padding:6px 12px;cursor:pointer;font-size:12px;color:var(--text2);border-left:3px solid transparent;transition:.1s;}
+.si:hover{background:var(--surf2);color:var(--text);}
+.si.act{background:var(--accentbg);color:var(--accent);border-left-color:var(--accent);}
+.si.done-si{border-left-color:var(--good);}
+.si.ip-si{border-left-color:var(--warn);}
+.si.le-si{border-left-color:var(--accent);}
+.si-txt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 
-input[type="file"]{display:none;}
+/* ── canvas ────────────────────────────────────────────────────────────── */
+.empty-state{padding:60px 20px;text-align:center;color:var(--text2);}
+.empty-state h2{font-size:28px;font-weight:700;background:linear-gradient(135deg,var(--accent),#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px;}
+.empty-state p{font-size:13px;margin-bottom:20px;line-height:1.6;}
+.ebtn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.jmp-btn{display:inline-flex;align-items:center;gap:7px;background:var(--accentbg);color:var(--accent);border:1px solid var(--accent);border-radius:7px;padding:7px 14px;font-size:12.5px;font-weight:600;cursor:pointer;margin-bottom:18px;transition:.15s;}
+.jmp-btn:hover{background:var(--accent);color:#fff;}
+.sent-block{padding:14px 0;border-bottom:1px solid var(--border);position:relative;}
+.sent-block:last-child{border-bottom:none;}
+.sent-block.le-block{border-left:3px solid var(--accent);padding-left:12px;background:rgba(124,106,247,.03);}
+.sent-meta{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.sent-id{font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace;}
+.le-badge{font-size:10px;font-weight:700;color:var(--accent);background:var(--accentbg);padding:2px 6px;border-radius:3px;}
+.st-btn{border:none;background:none;cursor:pointer;font-size:14px;padding:2px;line-height:1;}
+.sent-txt{line-height:2.8;word-spacing:3px;font-size:22px;}
+.w-tok{cursor:pointer;padding:1px 3px;border-radius:3px;transition:.1s;display:inline;}
+.w-tok:hover{background:rgba(124,106,247,.15);}
+.w-tok.sel{background:var(--accent);color:#fff;border-radius:3px;}
+.ann{display:inline-block;position:relative;margin:0 2px;cursor:pointer;}
+.ann-inner{padding:1px 6px 3px;border-radius:5px;display:inline-block;}
+.ann:hover .ann-inner{filter:brightness(1.1);}
+.ann.sel-ann .ann-inner{outline:2px solid rgba(255,255,255,.5);outline-offset:1px;}
+.ann-chip{display:block;font-size:10px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:.02em;margin-bottom:1px;line-height:1.2;}
+.ann-w{cursor:pointer;border-radius:2px;transition:.1s;display:inline;}
+.ann-w:hover{opacity:.75;text-decoration:underline dashed 1px;}
+.ann-w.sel{background:rgba(255,255,255,.25);border-radius:2px;}
+.diff-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
+.diff-box label{display:block;font-size:11px;color:var(--text2);margin-bottom:4px;}
+.diff-box textarea{width:100%;height:140px;background:var(--surf2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:10px;font-family:'JetBrains Mono',monospace;padding:8px;resize:none;}
 
-/* ---------- layout ---------- */
-.app-grid{
-  display:grid;
-  grid-template-columns: 250px 1fr 280px;
-  gap:18px;
-  padding:18px 28px;
-  align-items:start;
-}
-.right-col{
-  position:sticky;
-  top:18px;
-  max-height:calc(100vh - 36px);
-  overflow-y:auto;
-}
-.card{
-  background:var(--panel);
-  border:1px solid var(--rule);
-  border-radius:8px;
-  padding:14px;
-  margin-bottom:14px;
-}
-.card h3{
-  margin:0 0 10px 0; font-size:11px; text-transform:uppercase;
-  letter-spacing:.08em; color:var(--text-muted); font-weight:600;
-}
+/* ── right sidebar ─────────────────────────────────────────────────────── */
+.rtabs{display:flex;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surf);z-index:10;}
+.rtab{flex:1;padding:10px 4px;text-align:center;font-size:11px;font-weight:500;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;transition:.12s;}
+.rtab:hover{color:var(--text);}
+.rtab.act{color:var(--accent);border-bottom-color:var(--accent);}
+.rpanel{display:none;padding:14px;}
+.rpanel.vis{display:block;}
+.plbl{font-size:10.5px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;display:block;margin-bottom:7px;}
+.pempty{color:var(--text2);font-size:12.5px;line-height:1.6;}
+.pempty.ok{color:var(--good);}
+.tname{font-size:15px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace;}
+.tid{color:var(--text2);font-weight:400;}
+.twords{font-size:17px;margin-top:4px;line-height:1.5;}
+.inp{width:100%;padding:7px 9px;background:var(--surf2);border:1px solid var(--border);color:var(--text);border-radius:6px;font-size:13px;margin-bottom:6px;font-family:'Inter',sans-serif;transition:.12s;outline:none;}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentbg);}
+.sel-inp{width:100%;padding:7px 9px;background:var(--surf2);border:1px solid var(--border);color:var(--text);border-radius:6px;font-size:13px;margin-bottom:6px;}
+.brow{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;}
+.btn{padding:6px 10px;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surf2);color:var(--text);transition:.12s;font-family:'Inter',sans-serif;white-space:nowrap;}
+.btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accentbg);}
+.btn:disabled{opacity:.35;cursor:not-allowed;}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent);}
+.btn.pri:hover{opacity:.85;}
+.btn.dng{border-color:var(--danger);color:var(--danger);}
+.btn.dng:hover{background:var(--danger);color:#fff;}
+.btn.full{width:100%;display:block;margin-bottom:6px;text-align:center;}
+.psec{border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:12px;}
+.psec:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.merge-hint{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fbbf24;font-size:12px;padding:8px 10px;border-radius:6px;margin-bottom:8px;line-height:1.5;}
+.val-item{padding:6px 8px;border-radius:5px;font-size:12px;margin-bottom:4px;cursor:pointer;line-height:1.5;transition:.1s;}
+.val-item:hover{background:var(--surf2);}
+.val-err{color:#f87171;}.val-warn{color:#fbbf24;}.val-sug{color:#60a5fa;}
 
-/* ---------- canvas / manuscript paper ---------- */
-.canvas-wrap{
-  background:var(--paper); color:var(--ink);
-  border-radius:8px; border:1px solid #E4DEC9;
-  box-shadow:0 1px 0 rgba(0,0,0,.2), 0 8px 24px rgba(0,0,0,.25);
-  min-height:420px;
-  padding:10px 0 30px 0;
-}
-.canvas-empty{
-  padding:60px 40px; text-align:center; color:var(--muted-ink);
-}
-.canvas-empty .big{font-size:18px; color:var(--ink); margin-bottom:8px; font-weight:600;}
-.sentence-block{
-  padding:18px 34px;
-  border-bottom:1px dashed #E2DBC4;
-}
-.sentence-block:last-child{border-bottom:none;}
-.sentence-head{
-  font-family:'IBM Plex Mono', monospace; font-size:11px;
-  color:var(--muted-ink); margin-bottom:10px; letter-spacing:.04em;
-}
-.sentence-text{
-  font-family:'Tiro Devanagari Marathi', serif;
-  font-size:23px; line-height:2.5; word-spacing:2px;
-}
+/* ── split picker ──────────────────────────────────────────────────────── */
+.sp-box{background:var(--surf2);border:1px solid var(--border);border-radius:7px;padding:10px;margin-top:6px;}
+.sp-hint{font-size:11px;color:var(--text2);margin-bottom:6px;}
+.sp-row{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:6px 0;}
+.sp-char{padding:4px 7px;background:var(--surf);border:1px solid var(--border);border-radius:4px;font-size:15px;cursor:default;}
+.sp-gap{width:4px;height:24px;background:var(--border);border-radius:2px;cursor:pointer;transition:.15s;flex-shrink:0;}
+.sp-gap:hover{background:var(--accent);transform:scaleX(2);}
+.sp-gap.chosen{background:var(--accent);transform:scaleX(2.5);}
+.sp-prev{font-size:12.5px;color:var(--text2);margin-top:6px;line-height:1.6;}
+.sp-prev b{color:var(--text);}
 
-.word{
-  cursor:pointer; border-radius:3px; padding:1px 2px;
-  border-bottom:2px solid transparent;
-}
-.word:hover{background:#EFE8D2;}
-.word.selected{background:var(--accent); color:#201A0E; border-bottom-color:#201A0E;}
+/* ── command palette ───────────────────────────────────────────────────── */
+.cmd-ov{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;display:flex;align-items:flex-start;justify-content:center;padding-top:14vh;}
+.cmd-box{width:min(560px,94vw);background:var(--surf);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.5);}
+.cmd-inp-row{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);}
+.cmd-inp{flex:1;background:none;border:none;color:var(--text);font-size:15px;font-family:'Inter',sans-serif;outline:none;}
+.cmd-inp::placeholder{color:var(--text2);}
+.cmd-list{max-height:360px;overflow-y:auto;padding:6px;}
+.cmd-sec{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;padding:7px 10px 3px;}
+.cmd-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--text);transition:.1s;}
+.cmd-item:hover,.cmd-item.hl{background:var(--accentbg);color:var(--accent);}
+.cmd-icon{width:28px;height:28px;background:var(--surf2);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.cmd-kbd{font-size:10px;background:var(--surf2);padding:2px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;color:var(--text2);margin-left:auto;}
 
-.annotation{
-  cursor:pointer; position:relative; display:inline-block;
-  padding:1px 4px 2px 4px; margin:0 1px;
-  border-bottom:2px solid var(--type-color);
-  border-radius:3px;
-}
-.annotation:hover{background:rgba(0,0,0,.05);}
-.annotation.selected{background:rgba(0,0,0,.08); outline:1.5px solid var(--type-color);}
-.annotation.merge-pending{outline:2px dashed var(--danger); background:rgba(210,104,95,.12);}
-.annotation .ann-chip{
-  display:block; font-family:'IBM Plex Mono', monospace;
-  font-size:10px; color:var(--type-color); font-weight:600;
-  letter-spacing:.02em; margin-bottom:1px; line-height:1.2;
-}
-.annotation .ann-text{}
-.annotation .ann-word{
-  cursor:pointer; border-radius:2px; padding:0 1px;
-  border-bottom:1px dashed transparent; transition:background .1s;
-}
-.annotation .ann-word:hover{ background:rgba(0,0,0,.10); }
-.annotation .ann-word.selected{ background:rgba(0,0,0,.15); outline:1px solid var(--type-color); border-radius:2px; }
-.annotation .ann-word.has-punct{
-  border-bottom:1px dashed var(--danger);
-  color:var(--danger);
-}
-.stray-text{color:var(--muted-ink); padding:0 2px;}
-.unknown-tag{color:var(--danger); border-bottom:1px dotted var(--danger);}
+/* ── help modal ────────────────────────────────────────────────────────── */
+.hm-ov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:flex;align-items:flex-start;justify-content:center;padding-top:30px;}
+.hm-box{width:min(700px,95vw);max-height:88vh;overflow-y:auto;background:var(--surf);border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.6);}
+.hm-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surf);z-index:1;}
+.hm-hdr h2{font-size:16px;font-weight:700;color:var(--text);}
+.hm-body{padding:22px;}
+.hm-sec{margin-bottom:22px;}
+.hm-sec h3{font-size:11.5px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.hm-step{display:flex;gap:12px;margin-bottom:10px;align-items:flex-start;}
+.hm-num{width:22px;height:22px;background:var(--accentbg);color:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:2px;}
+.hm-text{font-size:12.5px;color:var(--text);line-height:1.65;}
+.hm-text code{font-family:'JetBrains Mono',monospace;background:var(--surf2);padding:1px 5px;border-radius:3px;font-size:11.5px;color:var(--accent);}
+.hm-tip{background:var(--accentbg);border-left:3px solid var(--accent);padding:8px 12px;font-size:12px;color:var(--text);margin:8px 0;border-radius:0 6px 6px 0;line-height:1.6;}
+.hm-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
+.hm-tbl th{text-align:left;padding:6px 8px;color:var(--text2);font-weight:600;border-bottom:1px solid var(--border);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;}
+.hm-tbl td{padding:6px 8px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:top;line-height:1.5;}
+.hm-tbl td:first-child{font-family:'JetBrains Mono',monospace;color:var(--accent);font-size:11px;}
+.hm-tbl tr:last-child td{border-bottom:none;}
+.hm-footer{text-align:center;padding:14px 0 4px;color:var(--text2);font-size:11.5px;border-top:1px solid var(--border);}
+.hm-footer b{color:var(--accent);}
 
-.flash{animation:flashAnim 1.2s ease;}
-@keyframes flashAnim{
-  0%{background:var(--accent);} 100%{background:transparent;}
-}
-
-/* ---------- inspector / sidebar items ---------- */
-.insp-empty{color:var(--text-muted); font-size:12.5px; line-height:1.6;}
-.insp-empty.good{color:var(--good);}
-.insp-section{margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--rule);}
-.insp-section:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0;}
-.insp-label{display:block; font-size:11px; color:var(--text-muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:.05em;}
-.insp-tagname{font-family:'IBM Plex Mono', monospace; font-size:14px; font-weight:600; color:var(--accent);}
-.insp-id{color:var(--text-muted); font-weight:400;}
-.insp-words{font-family:'Tiro Devanagari Marathi', serif; font-size:16px; margin-top:4px;}
-.insp-section input[type="text"], .insp-section input:not([type]), .insp-section select{
-  width:100%; padding:7px 8px; background:#1C211C; border:1px solid var(--rule);
-  color:var(--text); border-radius:5px; font-size:13px; margin-bottom:6px;
-}
-
-/* ---------- stats / validation lists ---------- */
-.stat-row{display:flex; align-items:center; justify-content:space-between; font-size:12.5px; padding:3px 0;}
-.stat-count{font-family:'IBM Plex Mono', monospace; color:var(--accent); font-weight:600;}
-.stat-divider{height:1px; background:var(--rule); margin:8px 0;}
-.dot{width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px;}
-
-.val-list{max-height:220px; overflow-y:auto;}
-.val-item{
-  font-size:12px; padding:6px 7px; border-radius:5px; margin-bottom:4px;
-  cursor:pointer; line-height:1.4; border:1px solid transparent;
-}
-.val-item:hover{border-color:var(--rule); background:var(--panel-2);}
-.val-error{color:#F3BEB9;}
-.val-warn{color:#E8CB9C;}
-.val-suggest{color:#B9CFE8;}
-
-/* ---------- settings ---------- */
-details.settings summary{cursor:pointer; font-size:12px; color:var(--text-muted); margin-bottom:8px;}
-details.settings textarea{
-  width:100%; background:#1C211C; border:1px solid var(--rule); color:var(--text);
-  border-radius:5px; padding:7px; font-family:'IBM Plex Mono', monospace; font-size:11.5px;
-  margin-bottom:6px; resize:vertical;
-}
-
-/* ---------- log strip ---------- */
-.log-card{margin:0 28px 24px 28px;}
-.log-list{max-height:150px; overflow-y:auto;}
-.log-item{
-  font-size:12px; padding:4px 0; border-bottom:1px solid var(--rule);
-  display:flex; gap:10px;
-}
-.log-time{font-family:'IBM Plex Mono', monospace; color:var(--text-muted); flex-shrink:0;}
-
-/* ---------- legend ---------- */
-.legend{display:flex; flex-wrap:wrap; gap:6px 10px; font-size:11px; color:var(--text-muted);}
-.legend span{display:flex; align-items:center; gap:4px;}
-
-@media (max-width:980px){
-  .app-grid{grid-template-columns:1fr;}
-  .right-col{position:static; max-height:none; overflow-y:visible;}
-}
-
-/* ---------- inline split picker ---------- */
-.split-picker{
-  background:#1C211C; border:1px solid var(--rule);
-  border-radius:6px; padding:10px; margin-top:8px;
-}
-.split-picker-label{
-  font-size:11px; color:var(--text-muted); text-transform:uppercase;
-  letter-spacing:.05em; margin-bottom:8px; display:block;
-}
-.split-words{
-  display:flex; flex-wrap:wrap; gap:4px; align-items:center;
-  font-family:'Tiro Devanagari Marathi',serif; font-size:16px;
-}
-.split-word{
-  background:var(--panel-2); border:1px solid var(--rule);
-  border-radius:4px; padding:3px 8px; cursor:default;
-  color:var(--text);
-}
-.split-divider{
-  width:3px; height:28px; background:var(--rule); border-radius:2px;
-  cursor:pointer; transition:background .15s, transform .15s;
-  flex-shrink:0; position:relative;
-}
-.split-divider:hover{ background:var(--accent); transform:scaleX(2); }
-.split-divider.chosen{ background:var(--accent); transform:scaleX(2.5); }
-.split-type-row{ margin-top:10px; }
-.split-preview{
-  margin-top:8px; font-size:12px; color:var(--text-muted);
-  line-height:1.6;
-}
-.split-preview span{ color:var(--text); font-family:'Tiro Devanagari Marathi',serif; font-size:14px; }
-
-/* ---------- restore banner ---------- */
-.restore-banner{
-  display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
-  background:#2A3320; border-bottom:2px solid var(--accent);
-  padding:12px 28px; font-size:13px;
-}
-.restore-banner.visible{display:flex;}
-.restore-banner .rb-info{display:flex; flex-direction:column; gap:2px;}
-.restore-banner .rb-title{font-weight:600; color:var(--accent);}
-.restore-banner .rb-meta{font-size:11.5px; color:var(--text-muted);}
-.restore-banner .rb-actions{display:flex; gap:8px;}
-
-/* ---------- progress bar ---------- */
-.progress-bar-wrap{
-  display:none; padding:10px 34px 0 34px;
-}
-.progress-bar-wrap.visible{display:block;}
-.progress-label{font-size:11.5px; color:var(--muted-ink); margin-bottom:5px; font-family:'IBM Plex Mono',monospace;}
-.progress-track{
-  height:8px; background:#E2DBC4; border-radius:4px; overflow:hidden;
-}
-.progress-fill{
-  height:100%; background:var(--good); border-radius:4px;
-  transition:width .3s ease;
-}
-
-/* ---------- sentence status ---------- */
-.sentence-head{
-  display:flex; align-items:center; justify-content:space-between;
-}
-.status-btn{
-  border:none; background:transparent; cursor:pointer;
-  font-size:16px; padding:0 4px; line-height:1;
-  border-radius:4px; transition:background .1s;
-  flex-shrink:0;
-}
-.status-btn:hover{background:rgba(0,0,0,.08);}
-.sentence-block[data-status="done"]{border-left:3px solid var(--good);}
-.sentence-block[data-status="inprogress"]{border-left:3px solid var(--accent);}
-.sentence-block[data-status="none"]{border-left:3px solid transparent;}
-
-/* ---------- autosave indicator ---------- */
-.autosave-dot{
-  display:inline-block; width:7px; height:7px; border-radius:50%;
-  background:var(--good); margin-left:6px; vertical-align:middle;
-  opacity:0; transition:opacity .3s;
-}
+/* ── log items ─────────────────────────────────────────────────────────── */
+.log-item{display:flex;gap:7px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.log-time{color:var(--text2);font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+.log-type{font-size:9.5px;font-weight:700;padding:1px 4px;border-radius:3px;background:var(--accentbg);color:var(--accent);flex-shrink:0;align-self:flex-start;margin-top:1px;}
+.log-msg{color:var(--text2);line-height:1.4;word-break:break-word;}
+.autosave-dot{width:7px;height:7px;border-radius:50%;background:var(--good);opacity:0;transition:opacity .3s;display:inline-block;margin-left:2px;}
 .autosave-dot.flash{opacity:1;}
-
-/* ---------- footer ---------- */
-.app-footer{
-  text-align:center; padding:18px 28px 26px; margin-top:6px;
-  border-top:1px solid var(--rule);
-  color:var(--text-muted); font-size:11.5px; letter-spacing:.02em;
-}
-.app-footer strong{color:var(--accent); font-weight:600;}
 </style>
 </head>
-<body>
+<body style="height:100%;background:#0d1117;">
+<div id="root"><div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#0d1117;color:#7c6af7;font:18px 'Inter',sans-serif;gap:12px;flex-direction:column;">
+  <div style="font-size:32px;">पुष्पक</div>
+  <div style="color:#8b949e;font-size:13px;">Loading…</div>
+</div></div>
 
-<div class="restore-banner" id="restoreBanner">
-  <div class="rb-info">
-    <span class="rb-title">💾 Saved session found</span>
-    <span class="rb-meta" id="restoreMeta"></span>
-  </div>
-  <div class="rb-actions">
-    <button class="btn btn-primary" id="restoreYesBtn">Restore my work</button>
-    <button class="btn btn-danger" id="restoreNoBtn">Start fresh</button>
-  </div>
-</div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useRef,useCallback,useMemo,useReducer}=React;
+const RC=window.Recharts||{};
+const {BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,Cell,PieChart,Pie}=RC;
 
-<header class="app-header">
-  <div class="brand">
-    <span class="mark">पुष्पक</span>
-    <span class="tagline">NE ANNOTATION CORRECTION TOOL · MARATHI CORPUS</span>
-  </div>
-  <div class="header-actions">
-    <span id="fileNameLabel" style="font-size:12px;color:var(--text-muted);" class="mono"></span>
-    <span class="autosave-dot" id="autosaveDot" title="Auto-saved"></span>
-    <label class="btn btn-primary" for="fileInput">Load XML file</label>
-    <input type="file" id="fileInput" accept=".xml,text/xml,application/xml">
-    <button class="btn" id="loadSampleBtn">Load sample</button>
-    <button class="btn" id="exportXmlBtn">Export corrected XML</button>
-    <button class="btn" id="exportLogBtn">Export log</button>
-  </div>
-</header>
+// ── SVG icon helpers ──────────────────────────────────────────────────────────
+const Ico=({d,d2,size=16,fill="none",stroke="currentColor",sw=2,extra=""})=>(
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
+    <path d={d}/>{d2&&<path d={d2}/>}
+  </svg>
+);
+const I={
+  Upload:({s=16})=><Ico size={s} d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" d2="m17-8-5-5-5 5M12 3v15"/>,
+  Download:({s=16})=><Ico size={s} d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" d2="m7 10 5 5 5-5M12 15V3"/>,
+  Sun:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>,
+  Moon:({s=16})=><Ico size={s} d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>,
+  Search:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+  X:({s=16})=><Ico size={s} d="M18 6 6 18M6 6l12 12"/>,
+  Cmd:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg>,
+  Undo:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>,
+  Redo:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>,
+  File:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/></svg>,
+  Json:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M8 13h2l2 4"/><path d="M8 17h2"/></svg>,
+  Layers:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>,
+  PanelL:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>,
+  PanelR:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>,
+  Tag:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="m15 5 6.3 6.3a2.4 2.4 0 0 1 0 3.4L17 19a2.4 2.4 0 0 1-3.4 0L7.3 12.7a2.4 2.4 0 0 1-.7-1.7V5h9Z"/><path d="M5 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/><circle cx="10" cy="10" r="1"/></svg>,
+  Trash:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
+  Merge:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="m8 6 4-4 4 4"/><path d="M12 2v10.3"/><path d="m8 18 4 4 4-4"/><path d="M12 21.7V12"/></svg>,
+  Cut:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>,
+  Chart:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>,
+  Globe:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+  Help:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+  Save:({s=16})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>,
+};
 
-<div class="app-grid">
+// ── constants ─────────────────────────────────────────────────────────────────
+const LS_KEY="pushpak_v3";
+const LANGS={
+  marathi:{name:"Marathi",native:"मराठी",font:"'Tiro Devanagari Marathi',serif",dir:"ltr",nums:new Set(["एक","दोन","तीन","चार","पाच","सहा","सात","आठ","नऊ","दहा","वीस","तीस","शंभर","हजार","लाख"])},
+  hindi:{name:"Hindi",native:"हिंदी",font:"'Tiro Devanagari Hindi',serif",dir:"ltr",nums:new Set(["एक","दो","तीन","चार","पाँच","छह","सात","आठ","नौ","दस","बीस","तीस","सौ","हज़ार","लाख"])},
+  bengali:{name:"Bengali",native:"বাংলা",font:"'Noto Sans Bengali',sans-serif",dir:"ltr",nums:new Set(["এক","দুই","তিন","চার","পাঁচ","ছয়","সাত","আট","নয়","দশ","বিশ","শত","হাজার"])},
+  tamil:{name:"Tamil",native:"தமிழ்",font:"'Noto Sans Tamil',sans-serif",dir:"ltr",nums:new Set(["ஒன்று","இரண்டு","மூன்று","நான்கு","ஐந்து","ஆறு","ஏழு","எட்டு","ஒன்பது","பத்து"])},
+  telugu:{name:"Telugu",native:"తెలుగు",font:"'Noto Sans Telugu',sans-serif",dir:"ltr",nums:new Set(["ఒకటి","రెండు","మూడు","నాలుగు","అయిదు","ఆరు","ఏడు","ఎనిమిది","తొమ్మిది","పది"])},
+  gujarati:{name:"Gujarati",native:"ગુજ.",font:"'Noto Serif Gujarati',serif",dir:"ltr",nums:new Set(["એક","બે","ત્રણ","ચાર","પાંચ","છ","સાત","આઠ","નવ","દસ","વીસ","સો","હજાર"])},
+  punjabi:{name:"Punjabi",native:"ਪੰਜਾਬੀ",font:"'Noto Sans Gurmukhi',sans-serif",dir:"ltr",nums:new Set(["ਇੱਕ","ਦੋ","ਤਿੰਨ","ਚਾਰ","ਪੰਜ","ਛੇ","ਸੱਤ","ਅੱਠ","ਨੌਂ","ਦਸ"])},
+  odia:{name:"Odia",native:"ଓଡ଼ିଆ",font:"'Noto Sans Oriya',sans-serif",dir:"ltr",nums:new Set(["ଏକ","ଦୁଇ","ତିନି","ଚାରି","ପାଞ୍ଚ","ଛଅ","ସାତ","ଆଠ","ନଅ","ଦଶ"])},
+  kannada:{name:"Kannada",native:"ಕನ್ನಡ",font:"'Noto Sans Kannada',sans-serif",dir:"ltr",nums:new Set(["ಒಂದು","ಎರಡು","ಮೂರು","ನಾಲ್ಕು","ಐದು","ಆರು","ಏಳು","ಎಂಟು","ಒಂಬತ್ತು","ಹತ್ತು"])},
+  malayalam:{name:"Malayalam",native:"മലയ.",font:"'Noto Sans Malayalam',sans-serif",dir:"ltr",nums:new Set(["ഒന്ന്","രണ്ട്","മൂന്ന്","നാല്","അഞ്ച്","ആറ്","ഏഴ്","എട്ട്","ഒൻപത്","പത്ത്"])},
+  urdu:{name:"Urdu",native:"اردو",font:"'Noto Nastaliq Urdu',serif",dir:"rtl",nums:new Set(["ایک","دو","تین","چار","پانچ","چھ","سات","آٹھ","نو","دس"])},
+  english:{name:"English",native:"Aa",font:"'Inter',sans-serif",dir:"ltr",nums:new Set(["one","two","three","four","five","six","seven","eight","nine","ten"])}
+};
+const TYPE_COLORS={QUANTITY:"#f59e0b",COUNT:"#6366f1",UNIT:"#14b8a6",DISTANCE:"#a855f7",MONEY:"#22c55e",AGE:"#ec4899",PERIOD:"#f97316",PERSON:"#ef4444",LOCATION:"#3b82f6",ORGANIZATION:"#8b5cf6",DATE:"#10b981",TIME:"#eab308"};
+const FALLBACK_C=["#6366f1","#14b8a6","#f59e0b","#a855f7","#22c55e","#ec4899"];
+function cForType(t){const k=(t||"").toUpperCase();if(TYPE_COLORS[k])return TYPE_COLORS[k];let h=0;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return FALLBACK_C[h%FALLBACK_C.length];}
+const DEF_TAGS=["NUMEX","ENAMEX","TIMEX"];
+const DEF_TYPES=["QUANTITY","COUNT","UNIT","DISTANCE","MONEY","AGE","PERIOD","PERSON","LOCATION","ORGANIZATION","DATE","TIME","DESIGNATION","FACILITY","GPE"];
+const SAMPLE=`<DOC>
+  <Sentence ID="1"><W>तो</W><NUMEX ID="31" TYPE="QUANTITY"><W>रंगाचे,</W><W>२०-४०</W><W>सेमी</W></NUMEX><W>लांब</W><W>होता</W><W>.</W></Sentence>
+  <Sentence ID="2"><W>एक</W><W>माणूस</W><W>आला</W><W>.</W></Sentence>
+  <Sentence ID="3"><NUMEX ID="39" TYPE="QUANTITY"><W>१०</W><W>वर्षांनंतर</W></NUMEX><W>तो</W><W>परतला</W><W>.</W></Sentence>
+  <Sentence ID="4"><W>उच्च</W><W>तेलाचे</W><W>प्रमाण</W><NUMEX ID="146" TYPE="COUNT"><W>(७०</W><W>ते</W><W>७२%).</W></NUMEX></Sentence>
+</DOC>`;
 
-  <!-- LEFT COLUMN -->
-  <div class="left-col">
-    <div class="card">
-      <h3>Load text</h3>
-      <textarea id="pasteArea" placeholder="...or paste an XML fragment here" style="width:100%;height:80px;background:#1C211C;border:1px solid var(--rule);color:var(--text);border-radius:5px;padding:7px;font-family:'IBM Plex Mono',monospace;font-size:11px;"></textarea>
-      <button class="btn" id="loadPasteBtn" style="width:100%;margin-top:6px;">Load pasted XML</button>
+// ── XML utils ─────────────────────────────────────────────────────────────────
+function parseXML(s){const p=new DOMParser();let d=p.parseFromString(s,"application/xml");if(d.querySelector("parsererror"))d=p.parseFromString("<ROOT>"+s+"</ROOT>","application/xml");return d.querySelector("parsererror")?null:d;}
+function serializeXML(d){return new XMLSerializer().serializeToString(d);}
+function findSents(doc){const tags=["SENTENCE","SENT","S"];const f=Array.from(doc.querySelectorAll("*")).filter(e=>tags.includes(e.tagName.toUpperCase()));return f.length?f:[doc.documentElement];}
+function annWords(el){return Array.from(el.children).filter(c=>c.tagName.toUpperCase()==="W");}
+function maxId(doc,tagNames){let m=0;tagNames.forEach(t=>{Array.from(doc.getElementsByTagName(t)).forEach(el=>{const id=parseInt(el.getAttribute("ID"),10);if(!isNaN(id)&&id>m)m=id;});});return m;}
+
+// ── validation ────────────────────────────────────────────────────────────────
+function validate(doc,tagNames,allowedTypes,heuristic,lang){
+  const issues=[];const names=tagNames.map(t=>t.toUpperCase());
+  const all=names.flatMap(n=>Array.from(doc.getElementsByTagName(n)));
+  const idMap=new Map();
+  all.forEach(el=>{
+    const id=el.getAttribute("ID"),type=el.getAttribute("TYPE");
+    const words=annWords(el);
+    if(!id)issues.push({sev:"err",msg:`${el.tagName} missing ID`,node:el});
+    else idMap.set(id,(idMap.get(id)||0)+1);
+    if(!type)issues.push({sev:"err",msg:`${el.tagName}#${id||"?"} missing TYPE`,node:el});
+    else if(allowedTypes.length&&!allowedTypes.map(x=>x.toUpperCase()).includes(type.toUpperCase()))
+      issues.push({sev:"warn",msg:`${el.tagName}#${id||"?"} non-standard TYPE "${type}"`,node:el});
+    if(!words.length)issues.push({sev:"err",msg:`${el.tagName}#${id||"?"} is empty`,node:el});
+    if(Array.from(el.children).some(c=>names.includes(c.tagName.toUpperCase())))
+      issues.push({sev:"err",msg:`${el.tagName}#${id||"?"} has nested annotation`,node:el});
+  });
+  idMap.forEach((cnt,id)=>{if(cnt>1)issues.push({sev:"err",msg:`Duplicate ID "${id}" (${cnt}×)`,node:null});});
+  if(heuristic){
+    const numRe=/[0-9०-९০-৯੦-੯૦-૯୦-୯೦-೯൦-൯۰-۹]/u;
+    Array.from(doc.getElementsByTagName("W")).forEach(w=>{
+      if(names.includes(w.parentNode.tagName.toUpperCase()))return;
+      const t=w.textContent.trim();
+      if(numRe.test(t)||(lang&&lang.nums.has(t)))issues.push({sev:"sug",msg:`Possible missing tag: "${t}"`,node:w});
+    });
+  }
+  return issues;
+}
+
+// ── CoNLL export ──────────────────────────────────────────────────────────────
+function toCoNLL(doc,tagNames){
+  const names=tagNames.map(t=>t.toUpperCase());const lines=[];
+  findSents(doc).forEach(sent=>{
+    const toks=[];
+    function walk(n){Array.from(n.childNodes).forEach(c=>{if(c.nodeType===1){if(c.tagName.toUpperCase()==="W")toks.push({w:c.textContent.trim(),ann:names.includes(c.parentNode.tagName.toUpperCase())?c.parentNode:null});else walk(c);}});}
+    walk(sent);
+    toks.forEach((tok,i)=>{
+      if(!tok.ann){lines.push(`${tok.w}\tO`);return;}
+      const t=tok.ann.getAttribute("TYPE")||"UNK",prev=toks[i-1];
+      lines.push(`${tok.w}\t${(!prev||prev.ann!==tok.ann)?"B":"I"}-${t}`);
+    });
+    lines.push("");
+  });
+  return lines.join("\n");
+}
+function dl(content,name,mime){const b=new Blob([content],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);}
+
+// ── Main App ──────────────────────────────────────────────────────────────────
+function App(){
+  const [theme,setTheme]=useState("dark");
+  const [lang,setLang]=useState("marathi");
+  const [tagNames,setTagNames]=useState(DEF_TAGS);
+  const [allowedTypes,setAllowedTypes]=useState(DEF_TYPES);
+  const [fileName,setFileName]=useState("");
+  const [ver,setVer]=useState(0);
+  const [selAnn,setSelAnn]=useState(null);
+  const [selWords,setSelWords]=useState(new Set());
+  const [mergeMode,setMergeMode]=useState(null);
+  const [sentProg,setSentProg]=useState({});
+  const [lastEditKey,setLastEditKey]=useState(null);
+  const [log,setLog]=useState([]);
+  const [valIssues,setValIssues]=useState([]);
+  const [heuristic,setHeuristic]=useState(false);
+  const [cmdOpen,setCmdOpen]=useState(false);
+  const [cmdQ,setCmdQ]=useState("");
+  const [cmdHl,setCmdHl]=useState(0);
+  const [helpOpen,setHelpOpen]=useState(false);
+  const [lOpen,setLOpen]=useState(true);
+  const [rOpen,setROpen]=useState(true);
+  const [rTab,setRTab]=useState("inspector");
+  const [sentFilter,setSentFilter]=useState("all");
+  const [activeSent,setActiveSent]=useState(null);
+  const [undoStack,setUndoStack]=useState([]);
+  const [redoStack,setRedoStack]=useState([]);
+  const [spState,setSpState]=useState({after:-1});
+  const [showDiff,setShowDiff]=useState(false);
+  const [origXml,setOrigXml]=useState("");
+  const [typeVal,setTypeVal]=useState("");
+  const [newTagName,setNewTagName]=useState(DEF_TAGS[0]);
+  const [newTypeVal,setNewTypeVal]=useState("");
+  const [splitNewType,setSplitNewType]=useState("");
+  const [asDot,setAsDot]=useState(false);
+
+  const xmlRef=useRef(null);
+  const uidMap=useRef(new Map());
+  const n2u=useRef(new WeakMap());
+  const uid=useRef(1);
+  const maxIdRef=useRef(0);
+  const asTimer=useRef(null);
+  const valTimer=useRef(null);
+  const centerRef=useRef(null);
+
+  const langObj=LANGS[lang]||LANGS.marathi;
+  const tagUp=tagNames.map(t=>t.toUpperCase());
+
+  const rerender=useCallback(()=>setVer(v=>v+1),[]);
+
+  const pushLog=useCallback((action,type="INFO")=>{
+    setLog(prev=>[{time:new Date().toLocaleTimeString(),action,type},...prev].slice(0,500));
+  },[]);
+
+  const snap=useCallback(()=>{
+    if(!xmlRef.current)return;
+    const x=serializeXML(xmlRef.current);
+    setUndoStack(p=>[...p.slice(-49),x]);
+    setRedoStack([]);
+  },[]);
+
+  const flashDot=useCallback(()=>{
+    setAsDot(true);setTimeout(()=>setAsDot(false),1000);
+  },[]);
+
+  const schedAS=useCallback(()=>{
+    if(asTimer.current)clearTimeout(asTimer.current);
+    asTimer.current=setTimeout(()=>{
+      if(!xmlRef.current)return;
+      try{
+        localStorage.setItem(LS_KEY,JSON.stringify({fileName,lang,tagNames,allowedTypes,sentProg,lastEditKey,xml:serializeXML(xmlRef.current),savedAt:new Date().toISOString()}));
+        flashDot();
+      }catch(e){}
+    },800);
+  },[fileName,lang,tagNames,allowedTypes,sentProg,lastEditKey,flashDot]);
+
+  const schedVal=useCallback(()=>{
+    if(valTimer.current)clearTimeout(valTimer.current);
+    valTimer.current=setTimeout(()=>{
+      if(!xmlRef.current)return;
+      setValIssues(validate(xmlRef.current,tagNames,allowedTypes,heuristic,langObj));
+    },400);
+  },[tagNames,allowedTypes,heuristic,langObj]);
+
+  const nextId=useCallback(()=>{maxIdRef.current+=1;return maxIdRef.current;},[]);
+
+  const captureSent=useCallback(()=>{
+    const sel=document.querySelector(".sel-ann,.sel,.ann-w.sel");
+    if(sel){const b=sel.closest("[data-sk]");if(b)setLastEditKey(b.dataset.sk);}
+  },[]);
+
+  const loadXML=useCallback((str,name,resetP=true)=>{
+    const doc=parseXML(str);if(!doc){alert("Could not parse XML.");return;}
+    xmlRef.current=doc;uidMap.current=new Map();n2u.current=new WeakMap();uid.current=1;maxIdRef.current=maxId(doc,tagNames);
+    if(resetP)setSentProg({});
+    setLastEditKey(null);setSelAnn(null);setSelWords(new Set());setMergeMode(null);
+    setFileName(name||"document.xml");setUndoStack([]);setRedoStack([]);setOrigXml(str);
+    rerender();schedVal();
+  },[tagNames,rerender,schedVal]);
+
+  // ── XML ops ──────────────────────────────────────────────────────────────────
+  const changeType=useCallback((u,nt)=>{
+    const el=uidMap.current.get(u);if(!el)return;snap();
+    const old=el.getAttribute("TYPE");el.setAttribute("TYPE",nt);
+    pushLog(`[TYPE_ERROR] ${el.tagName}#${el.getAttribute("ID")} ${old}→${nt}`,"TYPE_ERROR");
+    rerender();schedVal();schedAS();
+  },[snap,pushLog,rerender,schedVal,schedAS]);
+
+  const delAnn=useCallback((u)=>{
+    const el=uidMap.current.get(u);if(!el)return;snap();
+    const p=el.parentNode;annWords(el).forEach(w=>p.insertBefore(w,el));
+    pushLog(`[SPURIOUS_TAG] Deleted ${el.tagName}#${el.getAttribute("ID")}`,"SPURIOUS_TAG");
+    p.removeChild(el);setSelAnn(null);rerender();schedVal();schedAS();
+  },[snap,pushLog,rerender,schedVal,schedAS]);
+
+  const extBound=useCallback((u,side)=>{
+    const el=uidMap.current.get(u);if(!el)return;
+    let s=side==="left"?el.previousSibling:el.nextSibling;
+    while(s&&s.nodeType===3&&!s.textContent.trim())s=side==="left"?s.previousSibling:s.nextSibling;
+    if(!s||s.nodeType!==1||s.tagName.toUpperCase()!=="W"){alert("No plain word available.");return;}
+    snap();if(side==="left")el.insertBefore(s,el.firstChild);else el.appendChild(s);
+    pushLog(`[BOUNDARY_ERROR] Extended ${el.tagName}#${el.getAttribute("ID")} ${side}`,"BOUNDARY_ERROR");
+    rerender();schedVal();schedAS();
+  },[snap,pushLog,rerender,schedVal,schedAS]);
+
+  const shrBound=useCallback((u,side)=>{
+    const el=uidMap.current.get(u);if(!el)return;
+    const ws=annWords(el);if(ws.length<=1){alert("Only one word — delete tag instead.");return;}
+    snap();const w=side==="left"?ws[0]:ws[ws.length-1];const p=el.parentNode;
+    p.insertBefore(w,side==="left"?el:el.nextSibling);
+    pushLog(`[BOUNDARY_ERROR] Shrank ${el.tagName}#${el.getAttribute("ID")} ${side}`,"BOUNDARY_ERROR");
+    rerender();schedVal();schedAS();
+  },[snap,pushLog,rerender,schedVal,schedAS]);
+
+  const splitAnn=useCallback((u,idx,nt)=>{
+    const el=uidMap.current.get(u);if(!el)return;const ws=annWords(el);if(idx<=0||idx>=ws.length)return;
+    snap();const nel=xmlRef.current.createElement(el.tagName);nel.setAttribute("ID",String(nextId()));nel.setAttribute("TYPE",nt||el.getAttribute("TYPE"));
+    for(let i=idx;i<ws.length;i++)nel.appendChild(ws[i]);el.parentNode.insertBefore(nel,el.nextSibling);
+    pushLog(`[TAG_SPLIT] Split ${el.tagName}#${el.getAttribute("ID")} at ${idx}`,"TAG_SPLIT");
+    setSelAnn(null);setSpState({after:-1});rerender();schedVal();schedAS();
+  },[snap,nextId,pushLog,rerender,schedVal,schedAS]);
+
+  const mergeAnns=useCallback((u1,u2)=>{
+    const a=uidMap.current.get(u1),b=uidMap.current.get(u2);
+    if(!a||!b||a.parentNode!==b.parentNode){alert("Can only merge annotations in the same sentence.");setMergeMode(null);rerender();return;}
+    let f=a,s=b;if(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_PRECEDING){f=b;s=a;}
+    let n=f.nextSibling,adj=false;while(n){if(n===s){adj=true;break;}if(!(n.nodeType===3&&!n.textContent.trim()))break;n=n.nextSibling;}
+    if(!adj){alert("Annotations must be adjacent.");setMergeMode(null);rerender();return;}
+    const nt=prompt("TYPE for merged annotation:",f.getAttribute("TYPE")||"");if(!nt){setMergeMode(null);rerender();return;}
+    snap();annWords(s).forEach(w=>f.appendChild(w));s.parentNode.removeChild(s);f.setAttribute("TYPE",nt.toUpperCase());
+    pushLog(`[TAG_MERGE] Merged #${f.getAttribute("ID")}+#${s.getAttribute("ID")}`,"TAG_MERGE");
+    setMergeMode(null);setSelAnn(null);rerender();schedVal();schedAS();
+  },[snap,pushLog,rerender,schedVal,schedAS]);
+
+  const createAnn=useCallback((wordUids,tName,type)=>{
+    const nodes=Array.from(wordUids).map(u=>uidMap.current.get(u)).filter(Boolean);
+    if(!nodes.length)return;const p=nodes[0].parentNode;
+    if(!nodes.every(n=>n.parentNode===p)){alert("Words must be in the same sentence.");return;}
+    nodes.sort((x,y)=>(x.compareDocumentPosition(y)&Node.DOCUMENT_POSITION_FOLLOWING)?-1:1);
+    snap();const el=xmlRef.current.createElement(tName);el.setAttribute("ID",String(nextId()));el.setAttribute("TYPE",type);
+    p.insertBefore(el,nodes[0]);nodes.forEach(n=>el.appendChild(n));
+    pushLog(`[MISSING_TAG] Created ${tName}#${el.getAttribute("ID")} (${type})`,"MISSING_TAG");
+    setSelWords(new Set());rerender();schedVal();schedAS();
+  },[snap,nextId,pushLog,rerender,schedVal,schedAS]);
+
+  const splitToken=useCallback((u,after)=>{
+    const el=uidMap.current.get(u);if(!el)return;
+    const chars=[...el.textContent.trim()];const p1=chars.slice(0,after+1).join(""),p2=chars.slice(after+1).join("");
+    if(!p1||!p2)return;snap();const p=el.parentNode;
+    const w1=xmlRef.current.createElement("W");w1.textContent=p1;
+    const w2=xmlRef.current.createElement("W");w2.textContent=p2;
+    p.insertBefore(w1,el);p.insertBefore(w2,el);p.removeChild(el);
+    pushLog(`[TOKEN_SPLIT] Split [${p1+p2}] → [${p1}]+[${p2}]`,"TOKEN_SPLIT");
+    setSelWords(new Set());setSpState({after:-1});rerender();schedVal();schedAS();
+  },[snap,pushLog,rerender,schedVal,schedAS]);
+
+  const undo=useCallback(()=>{
+    if(!undoStack.length)return;const cur=xmlRef.current?serializeXML(xmlRef.current):"";
+    setRedoStack(p=>[...p,cur]);const prev=undoStack[undoStack.length-1];
+    setUndoStack(p=>p.slice(0,-1));loadXML(prev,fileName,false);pushLog("Undo");
+  },[undoStack,fileName,loadXML,pushLog]);
+
+  const redo=useCallback(()=>{
+    if(!redoStack.length)return;const cur=xmlRef.current?serializeXML(xmlRef.current):"";
+    setUndoStack(p=>[...p,cur]);const next=redoStack[redoStack.length-1];
+    setRedoStack(p=>p.slice(0,-1));loadXML(next,fileName,false);pushLog("Redo");
+  },[redoStack,fileName,loadXML,pushLog]);
+
+  // ── exports ───────────────────────────────────────────────────────────────
+  const expXML=useCallback(()=>{
+    if(!xmlRef.current)return;dl(serializeXML(xmlRef.current),(fileName||"doc").replace(".xml","")+"_corrected.xml","application/xml");
+    pushLog("Exported corrected XML");
+    if(window.confirm("Export complete!\nClear saved session?\nOK=clear | Cancel=keep"))localStorage.removeItem(LS_KEY);
+  },[fileName,pushLog]);
+  const expLog=useCallback(()=>dl(JSON.stringify({file:fileName,exportedAt:new Date().toISOString(),corrections:log},null,2),(fileName||"doc").replace(".xml","")+"_log.json","application/json"),[fileName,log]);
+  const expCoNLL=useCallback(()=>{if(!xmlRef.current)return;dl(toCoNLL(xmlRef.current,tagNames),(fileName||"doc").replace(".xml","")+"_conll.txt","text/plain");pushLog("Exported CoNLL/IOB2");},[xmlRef,tagNames,pushLog,fileName]);
+
+  // ── restore on mount ──────────────────────────────────────────────────────
+  useEffect(()=>{
+    try{
+      const raw=localStorage.getItem(LS_KEY);if(!raw)return;
+      const p=JSON.parse(raw);if(!p.xml)return;
+      const when=new Date(p.savedAt).toLocaleString();
+      if(!window.confirm(`Restore session?\n\nFile: ${p.fileName}\nSaved: ${when}\n\nOK=restore | Cancel=start fresh`)){localStorage.removeItem(LS_KEY);return;}
+      if(p.lang)setLang(p.lang);if(p.tagNames)setTagNames(p.tagNames);if(p.allowedTypes)setAllowedTypes(p.allowedTypes);
+      setSentProg(p.sentProg||{});setLastEditKey(p.lastEditKey||null);
+      loadXML(p.xml,p.fileName,false);
+      if(p.lastEditKey)setTimeout(()=>{const el=document.querySelector(`[data-sk="${p.lastEditKey}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"center"});},600);
+    }catch(e){}
+  },[]);
+
+  // ── keyboard shortcuts ────────────────────────────────────────────────────
+  useEffect(()=>{
+    const h=e=>{
+      if((e.metaKey||e.ctrlKey)&&e.key==="k"){e.preventDefault();setCmdOpen(o=>!o);setCmdQ("");setCmdHl(0);}
+      if((e.metaKey||e.ctrlKey)&&e.key==="z"&&!e.shiftKey){e.preventDefault();undo();}
+      if((e.metaKey||e.ctrlKey)&&(e.key==="y"||(e.key==="z"&&e.shiftKey))){e.preventDefault();redo();}
+      if(e.key==="Escape"){setCmdOpen(false);setHelpOpen(false);setSelAnn(null);setSelWords(new Set());setMergeMode(null);}
+    };
+    window.addEventListener("keydown",h);return()=>window.removeEventListener("keydown",h);
+  },[undo,redo]);
+
+  // ── sentence list ─────────────────────────────────────────────────────────
+  const sents=useMemo(()=>{
+    if(!xmlRef.current||!ver)return[];
+    return findSents(xmlRef.current).map((el,i)=>{
+      const isRoot=el===xmlRef.current.documentElement;
+      const key=isRoot?"DOCUMENT":(el.tagName+(el.getAttribute("ID")||String(i+1)));
+      return{el,key,idx:i};
+    });
+  },[ver]);
+
+  const filtSents=useMemo(()=>sents.filter(s=>{
+    const st=sentProg[s.key]||"none";
+    if(sentFilter==="all")return true;
+    if(sentFilter==="done")return st==="done";
+    if(sentFilter==="inprogress")return st==="inprogress";
+    if(sentFilter==="none")return st==="none";
+    return true;
+  }),[sents,sentProg,sentFilter]);
+
+  const doneCnt=useMemo(()=>sents.filter(s=>(sentProg[s.key]||"none")==="done").length,[sents,sentProg]);
+  const ipCnt=useMemo(()=>sents.filter(s=>(sentProg[s.key]||"none")==="inprogress").length,[sents,sentProg]);
+
+  const typeCounts=useMemo(()=>{
+    if(!xmlRef.current)return[];const c={};
+    tagUp.forEach(t=>Array.from(xmlRef.current.getElementsByTagName(t)).forEach(el=>{const tp=(el.getAttribute("TYPE")||"UNSET").toUpperCase();c[tp]=(c[tp]||0)+1;}));
+    return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([name,value])=>({name,value,color:cForType(name)}));
+  },[ver,tagUp]);
+
+  const errCounts=useMemo(()=>{
+    const c={};log.forEach(l=>{const m=l.type.match(/TYPE_ERROR|BOUNDARY_ERROR|MISSING_TAG|SPURIOUS_TAG|TAG_SPLIT|TAG_MERGE|TOKEN_SPLIT/);if(m)c[m[0]]=(c[m[0]]||0)+1;});
+    return Object.entries(c).map(([name,value])=>({name:name.replace("_"," "),value}));
+  },[log]);
+
+  // ── selected annotation element ───────────────────────────────────────────
+  const selAnnEl=selAnn?uidMap.current.get(selAnn):null;
+  const selAnnWords=selAnnEl?annWords(selAnnEl):[];
+  const singleWordEl=selWords.size===1?uidMap.current.get(Array.from(selWords)[0]):null;
+  const singleWordChars=singleWordEl?[...singleWordEl.textContent.trim()]:[];
+
+  useEffect(()=>{
+    const el=selAnn?uidMap.current.get(selAnn):null;
+    if(el)setTypeVal(el.getAttribute("TYPE")||"");
+  },[selAnn,ver]);
+
+  // ── render node ──────────────────────────────────────────────────────────
+  function renderNode(child,key){
+    if(child.nodeType===3){const t=child.textContent;if(!t.trim())return null;return<span key={key} style={{color:"var(--text2)"}}>{t} </span>;}
+    if(child.nodeType!==1)return null;
+    const tag=child.tagName.toUpperCase();
+    if(tag==="W"){
+      const u=uid.current++;uidMap.current.set(u,child);n2u.current.set(child,u);
+      const isSel=selWords.has(u);
+      return<span key={u} data-uid={u} data-kind="word" className={"w-tok"+(isSel?" sel":"")}
+        onClick={e=>{e.stopPropagation();handleW(u);}}>{child.textContent.trim()}{" "}</span>;
+    }
+    if(tagUp.includes(tag)){
+      const u=uid.current++;uidMap.current.set(u,child);n2u.current.set(child,u);
+      const type=child.getAttribute("TYPE")||"?",id=child.getAttribute("ID")||"?";
+      const color=cForType(type);const isSel=u===selAnn,isMrg=u===mergeMode;
+      const ws=annWords(child);
+      return<span key={u} data-uid={u} data-kind="ann" className={"ann"+(isSel?" sel-ann":"")+(isMrg?" sel-ann":"")}
+        onClick={e=>{e.stopPropagation();handleAnn(u);}}>
+        <span className="ann-inner" style={{background:color+"22",borderBottom:`2px solid ${color}`,outline:isMrg?`2px dashed ${color}`:"none"}}>
+          <span className="ann-chip" style={{color}}>{tag}:{type} #{id}</span>
+          <span>{ws.map((w,i)=>{
+            const wu=uid.current++;uidMap.current.set(wu,w);n2u.current.set(w,wu);
+            const isSW=selWords.has(wu);
+            return<span key={wu} data-uid={wu} data-kind="annword" className={"ann-w"+(isSW?" sel":"")}
+              style={isSW?{background:color+"44",borderRadius:"2px"}:{}}
+              onClick={e=>{e.stopPropagation();handleW(wu);}}>{w.textContent.trim()}{i<ws.length-1?" ":""}</span>;
+          })}</span>
+        </span>
+      </span>;
+    }
+    return Array.from(child.childNodes).map((c,i)=><span key={i}>{renderNode(c,i)}</span>);
+  }
+
+  function handleW(u){if(mergeMode)return;setSelWords(prev=>{const n=new Set(prev);n.has(u)?n.delete(u):n.add(u);return n;});setSelAnn(null);setSpState({after:-1});}
+  function handleAnn(u){
+    if(mergeMode!==null){if(mergeMode===u){setMergeMode(null);return;}mergeAnns(mergeMode,u);return;}
+    captureSent();setSelAnn(prev=>prev===u?null:u);setSelWords(new Set());setSpState({after:-1});
+  }
+
+  // ── command palette items ────────────────────────────────────────────────
+  const cmdItems=useMemo(()=>{
+    const base=[
+      {sec:"File",icon:<I.Upload/>,label:"Load XML file",action:()=>document.getElementById("file-in").click(),kbd:""},
+      {sec:"File",icon:<I.Download/>,label:"Export corrected XML",action:expXML,kbd:""},
+      {sec:"File",icon:<I.Json/>,label:"Export audit log",action:expLog,kbd:""},
+      {sec:"File",icon:<I.File/>,label:"Export CoNLL/IOB2",action:expCoNLL,kbd:""},
+      {sec:"File",icon:<I.File/>,label:"Load sample corpus",action:()=>loadXML(SAMPLE,"sample.xml"),kbd:""},
+      {sec:"Edit",icon:<I.Undo/>,label:"Undo",action:undo,kbd:"Ctrl+Z"},
+      {sec:"Edit",icon:<I.Redo/>,label:"Redo",action:redo,kbd:"Ctrl+Y"},
+      {sec:"View",icon:<I.Layers/>,label:"Toggle XML diff",action:()=>setShowDiff(v=>!v),kbd:""},
+      {sec:"View",icon:<I.Help/>,label:"Open help guide",action:()=>setHelpOpen(true),kbd:""},
+      ...Object.entries(LANGS).map(([k,v])=>({sec:"Language",icon:<I.Globe/>,label:`Switch to ${v.name} (${v.native})`,action:()=>setLang(k),kbd:""})),
+      ...sents.slice(0,30).map(s=>({sec:"Jump to",icon:<I.Tag/>,label:`Sentence ${s.key}`,action:()=>{setActiveSent(s.key);setTimeout(()=>{const el=document.querySelector(`[data-sk="${s.key}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"center"});},80);},kbd:""}))
+    ];
+    const q=cmdQ.toLowerCase();return q?base.filter(i=>i.label.toLowerCase().includes(q)):base;
+  },[cmdQ,sents,undo,redo,expXML,expLog,expCoNLL,loadXML]);
+
+  // ── render ────────────────────────────────────────────────────────────────
+  return<div className={"app"+(theme==="light"?" light":"")}>
+    {/* Header */}
+    <header className="hdr">
+      <span className="logo">पुष्पक<span className="logo-sub">NE Correction · {langObj.name}</span></span>
+      <input id="file-in" type="file" accept=".xml" style={{display:"none"}} onChange={e=>{
+        const f=e.target.files[0];if(!f)return;
+        const r=new FileReader();r.onload=ev=>loadXML(ev.target.result,f.name);r.readAsText(f);e.target.value="";
+      }}/>
+      <button className="iBtn" onClick={()=>setLOpen(v=>!v)} title="Toggle sidebar"><I.PanelL/></button>
+      <button className="iBtn" onClick={()=>document.getElementById("file-in").click()} title="Load XML"><I.Upload/></button>
+      <button className="iBtn" disabled={!undoStack.length} onClick={undo} title="Undo"><I.Undo/></button>
+      <button className="iBtn" disabled={!redoStack.length} onClick={redo} title="Redo"><I.Redo/></button>
+      <div className="hdr-gap"/>
+      <span style={{fontSize:12,color:"var(--text2)",fontFamily:"'JetBrains Mono',monospace"}}>{fileName}</span>
+      <span className={"autosave-dot"+(asDot?" flash":"")} title="Auto-saved"/>
+      <button className="hbtn" onClick={()=>setHelpOpen(true)}>? How to use</button>
+      <button className="kpill" onClick={()=>{setCmdOpen(true);setCmdQ("");setCmdHl(0);}}>
+        <I.Cmd s={13}/> Command palette <kbd>Ctrl+K</kbd>
+      </button>
+      <button className="iBtn" onClick={expXML} title="Export XML"><I.Download/></button>
+      <button className={"iBtn"+(showDiff?" on":"")} onClick={()=>setShowDiff(v=>!v)} title="XML Diff"><I.Layers/></button>
+      <button className="iBtn" onClick={()=>setTheme(t=>t==="dark"?"light":"dark")} title="Toggle theme">{theme==="dark"?<I.Sun/>:<I.Moon/>}</button>
+      <button className="iBtn" onClick={()=>setROpen(v=>!v)} title="Toggle inspector"><I.PanelR/></button>
+    </header>
+
+    <div className="body">
+      {/* LEFT SIDEBAR */}
+      <aside className={"lsb"+(lOpen?"":" closed")}>
+        {lOpen&&<>
+          {/* Progress */}
+          <div className="sb-prog">
+            <div className="prog-lbl">✅ {doneCnt} done · 🔄 {ipCnt} · ⬜ {sents.length-doneCnt-ipCnt} of {sents.length}</div>
+            <div className="prog-track"><div className="prog-fill" style={{width:sents.length?Math.round(doneCnt/sents.length*100)+"%":"0%"}}/></div>
+          </div>
+
+          {/* Language chips */}
+          <div className="sb-sec">
+            <div className="sb-sec-title">Languages (12)</div>
+            <div className="lang-grid">
+              {Object.entries(LANGS).map(([k,v])=>(
+                <div key={k} className={"lchip"+(lang===k?" act":"")} onClick={()=>setLang(k)} title={v.name}>
+                  <span className="ns">{v.native}</span>{v.name}
+                  {k==="urdu"&&<span className="rtlbadge">RTL</span>}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Analytics */}
+          {typeCounts.length>0&&BarChart&&<div className="sb-sec">
+            <div className="sb-sec-title">Entity distribution</div>
+            <ResponsiveContainer width="100%" height={90}>
+              <BarChart data={typeCounts} margin={{top:0,right:0,bottom:0,left:-30}}>
+                <XAxis dataKey="name" tick={{fontSize:8,fill:"var(--text2)"}} interval={0} angle={-30} textAnchor="end" height={30}/>
+                <YAxis tick={{fontSize:8,fill:"var(--text2)"}}/>
+                <Tooltip contentStyle={{background:"var(--surf2)",border:"1px solid var(--border)",borderRadius:6,fontSize:11}}/>
+                <Bar dataKey="value" radius={[2,2,0,0]}>{typeCounts.map((e,i)=><Cell key={i} fill={e.color}/>)}</Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>}
+
+          {/* Filter + sentence navigator */}
+          <div className="ftabs">
+            {[["all","All"],["done","✅"],["inprogress","🔄"],["none","⬜"]].map(([k,l])=>(
+              <div key={k} className={"ftab"+(sentFilter===k?" act":"")} onClick={()=>setSentFilter(k)}>{l}</div>
+            ))}
+          </div>
+          <div className="sl">
+            {filtSents.map(s=>{
+              const st=sentProg[s.key]||"none";const isLE=s.key===lastEditKey;
+              return<div key={s.key}
+                className={"si"+(activeSent===s.key?" act":"")+" "+(st==="done"?"done-si":st==="inprogress"?"ip-si":"")+(isLE?" le-si":"")}
+                onClick={()=>{setActiveSent(s.key);setTimeout(()=>{const el=document.querySelector(`[data-sk="${s.key}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"center"});},50);}}>
+                {isLE&&<span title="Last edit">✏</span>}
+                <span className="si-txt">{s.key}</span>
+                <span style={{fontSize:10}}>{st==="done"?"✅":st==="inprogress"?"🔄":"⬜"}</span>
+              </div>;
+            })}
+          </div>
+        </>}
+      </aside>
+
+      {/* CENTER CANVAS */}
+      <main className="ctr" ref={centerRef}>
+        {!xmlRef.current?<div className="empty-state">
+          <h2>पुष्पक</h2>
+          <p>Named Entity Annotation Correction Tool<br/>Supports 12 Indic languages · Auto-save · Undo/redo · Research audit log</p>
+          <div className="ebtn-row">
+            <button className="btn pri" onClick={()=>document.getElementById("file-in").click()}><I.Upload s={13}/> Load XML file</button>
+            <button className="btn" onClick={()=>loadXML(SAMPLE,"sample.xml")}>Load sample</button>
+            <button className="btn" onClick={()=>{setCmdOpen(true);setCmdQ("");}}>Command palette</button>
+            <button className="btn" onClick={()=>setHelpOpen(true)}>? How to use</button>
+          </div>
+        </div>:<>
+          {lastEditKey&&<button className="jmp-btn" onClick={()=>{const el=document.querySelector(`[data-sk="${lastEditKey}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.boxShadow="0 0 0 2px var(--accent)";setTimeout(()=>el.style.boxShadow="",1200);}}}>
+            📍 Jump to last edit — {lastEditKey}
+          </button>}
+
+          {showDiff&&<div className="diff-wrap">
+            <div className="diff-box"><label>Original XML</label><textarea readOnly value={origXml}/></div>
+            <div className="diff-box"><label>Current (edited)</label><textarea readOnly value={xmlRef.current?serializeXML(xmlRef.current):"" }/></div>
+          </div>}
+
+          {(()=>{
+            // rebuild uid maps fresh each render
+            uidMap.current=new Map();n2u.current=new WeakMap();uid.current=1;
+            return sents.map(s=>{
+              const st=sentProg[s.key]||"none";const isLE=s.key===lastEditKey;
+              return<div key={s.key} data-sk={s.key} className={"sent-block"+(isLE?" le-block":"")}>
+                <div className="sent-meta">
+                  <span className="sent-id">{s.key}</span>
+                  {isLE&&<span className="le-badge">✏ last edit</span>}
+                  <div style={{flex:1}}/>
+                  <button className="st-btn" title="Cycle status" onClick={()=>{
+                    setSentProg(p=>{const cur=p[s.key]||"none";const nxt=cur==="none"?"inprogress":cur==="inprogress"?"done":"none";return{...p,[s.key]:nxt};});schedAS();
+                  }}>{st==="done"?"✅":st==="inprogress"?"🔄":"⬜"}</button>
+                </div>
+                <div className="sent-txt" style={{fontFamily:langObj.font,direction:langObj.dir,textAlign:langObj.dir==="rtl"?"right":"left"}}>
+                  {Array.from(s.el.childNodes).map((c,i)=><span key={i}>{renderNode(c,i)}</span>)}
+                </div>
+              </div>;
+            });
+          })()}
+        </>}
+      </main>
+
+      {/* RIGHT SIDEBAR */}
+      <aside className={"rsb"+(rOpen?"":" closed")}>
+        {rOpen&&<>
+          <div className="rtabs">
+            {[["inspector","Inspector"],["help","Help"],["export","Export"],["settings","Settings"]].map(([k,l])=>(
+              <div key={k} className={"rtab"+(rTab===k?" act":"")} onClick={()=>setRTab(k)}>{l}</div>
+            ))}
+          </div>
+
+          {/* INSPECTOR TAB */}
+          <div className={"rpanel"+(rTab==="inspector"?" vis":"")}>
+            {mergeMode&&<div className="merge-hint">🔀 Merge mode — click another annotation to merge with #{uidMap.current.get(mergeMode)?.getAttribute("ID")||"?"}, or press Esc to cancel.</div>}
+
+            {selAnnEl&&<>
+              <div className="psec">
+                <span className="plbl">Selected tag</span>
+                <div className="tname">{selAnnEl.tagName} <span className="tid">#{selAnnEl.getAttribute("ID")||"?"}</span></div>
+                <div className="twords" style={{fontFamily:langObj.font}}>{selAnnWords.map(w=>w.textContent.trim()).join(" ")}</div>
+              </div>
+              <div className="psec">
+                <span className="plbl">Entity type</span>
+                <input className="inp" list="type-opts" value={typeVal} onChange={e=>setTypeVal(e.target.value)}/>
+                <datalist id="type-opts">{allowedTypes.map(t=><option key={t} value={t}/>)}</datalist>
+                <button className="btn pri full" onClick={()=>{if(typeVal.trim())changeType(selAnn,typeVal.trim().toUpperCase());}}>Save type</button>
+              </div>
+              <div className="psec">
+                <span className="plbl">Boundaries</span>
+                <div className="brow">
+                  <button className="btn" onClick={()=>extBound(selAnn,"left")}>◀ extend</button>
+                  <button className="btn" onClick={()=>extBound(selAnn,"right")}>extend ▶</button>
+                  <button className="btn" onClick={()=>shrBound(selAnn,"left")}>shrink ◀</button>
+                  <button className="btn" onClick={()=>shrBound(selAnn,"right")}>shrink ▶</button>
+                </div>
+              </div>
+              <div className="psec">
+                <span className="plbl">Split annotation</span>
+                {selAnnWords.length<2?<div className="pempty">Need ≥2 words to split.</div>:<div className="sp-box">
+                  <div className="sp-hint">Click gap between words to split</div>
+                  <div className="sp-row" style={{fontFamily:langObj.font}}>
+                    {selAnnWords.map((w,i)=><>{i>0&&<div className={"sp-gap"+(spState.after===i-1?" chosen":"")} onClick={()=>setSpState({after:i-1})}/>}<span className="sp-char" style={{fontSize:16}}>{w.textContent.trim()}</span></>)}
+                  </div>
+                  {spState.after>=0&&<>
+                    <div className="sp-prev">
+                      <b>{selAnnWords.slice(0,spState.after+1).map(w=>w.textContent.trim()).join(" ")}</b>{" + "}
+                      <b>{selAnnWords.slice(spState.after+1).map(w=>w.textContent.trim()).join(" ")}</b>
+                    </div>
+                    <input className="inp" style={{marginTop:7}} placeholder="Type for second part" list="split-opts" value={splitNewType} onChange={e=>setSplitNewType(e.target.value)}/>
+                    <datalist id="split-opts">{allowedTypes.map(t=><option key={t} value={t}/>)}</datalist>
+                    <button className="btn pri full" onClick={()=>{captureSent();splitAnn(selAnn,spState.after+1,(splitNewType||selAnnEl.getAttribute("TYPE")||"").toUpperCase());setSplitNewType("");}}>✂ Confirm split</button>
+                  </>}
+                </div>}
+              </div>
+              <div className="psec">
+                <div className="brow">
+                  <button className="btn" onClick={()=>{setMergeMode(selAnn);setSelAnn(null);}}>🔀 Merge with…</button>
+                  <button className="btn dng" onClick={()=>{if(window.confirm("Delete this tag?"))delAnn(selAnn);}}>🗑 Delete</button>
+                </div>
+              </div>
+            </>}
+
+            {!selAnnEl&&selWords.size>0&&<>
+              <div className="psec">
+                <span className="plbl">Selected words</span>
+                <div className="twords" style={{fontFamily:langObj.font}}>
+                  {Array.from(selWords).map(u=>uidMap.current.get(u)).filter(Boolean).map(w=>w.textContent.trim()).join(" ")}
+                </div>
+              </div>
+              {singleWordChars.length>=2&&<div className="psec">
+                <span className="plbl">Split token</span>
+                <div className="sp-box">
+                  <div className="sp-hint">Click gap between characters</div>
+                  <div className="sp-row" style={{fontFamily:langObj.font}}>
+                    {singleWordChars.map((ch,i)=><>{i>0&&<div className={"sp-gap"+(spState.after===i-1?" chosen":"")} onClick={()=>setSpState({after:i-1})}/>}<span className="sp-char">{ch}</span></>)}
+                  </div>
+                  {spState.after>=0&&<>
+                    <div className="sp-prev"><b>{singleWordChars.slice(0,spState.after+1).join("")}</b>{" + "}<b>{singleWordChars.slice(spState.after+1).join("")}</b></div>
+                    <button className="btn pri full" style={{marginTop:7}} onClick={()=>{captureSent();const u=Array.from(selWords)[0];splitToken(u,spState.after);}}>✂ Split token</button>
+                  </>}
+                </div>
+              </div>}
+              <div className="psec">
+                <span className="plbl">Create annotation</span>
+                <select className="sel-inp" value={newTagName} onChange={e=>setNewTagName(e.target.value)}>
+                  {tagNames.map(t=><option key={t} value={t}>{t}</option>)}
+                </select>
+                <input className="inp" list="type-opts2" placeholder="Entity type (e.g. COUNT)" value={newTypeVal} onChange={e=>setNewTypeVal(e.target.value)}/>
+                <datalist id="type-opts2">{allowedTypes.map(t=><option key={t} value={t}/>)}</datalist>
+                <div className="brow">
+                  <button className="btn pri" style={{flex:1}} onClick={()=>{if(!newTypeVal.trim()){alert("Enter a type.");return;}captureSent();createAnn(selWords,newTagName,newTypeVal.trim().toUpperCase());setNewTypeVal("");}}>Create tag</button>
+                  <button className="btn" onClick={()=>setSelWords(new Set())}>Clear</button>
+                </div>
+              </div>
+            </>}
+
+            {!selAnnEl&&selWords.size===0&&!mergeMode&&<div className="pempty" style={{padding:"14px 0"}}>Click a word or annotation to begin editing.</div>}
+
+            <div style={{marginTop:12}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+                <span className="plbl" style={{marginBottom:0}}>Validation ({valIssues.length})</span>
+                <label style={{display:"flex",alignItems:"center",gap:4,fontSize:11,color:"var(--text2)",marginLeft:"auto",cursor:"pointer"}}>
+                  <input type="checkbox" checked={heuristic} onChange={e=>{setHeuristic(e.target.checked);schedVal();}}/>
+                  heuristic
+                </label>
+              </div>
+              {valIssues.length===0?<div className="pempty ok">✓ No issues</div>
+                :valIssues.slice(0,25).map((iss,i)=>(
+                  <div key={i} className={"val-item val-"+(iss.sev==="err"?"err":iss.sev==="warn"?"warn":"sug")}
+                    onClick={()=>{if(iss.node){const u=n2u.current.get(iss.node);if(u){const el=document.querySelector(`[data-uid="${u}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"center"});}}}}>
+                    {iss.sev==="err"?"⛔":iss.sev==="warn"?"⚠️":"💡"} {iss.msg}
+                  </div>
+                ))}
+            </div>
+          </div>
+
+          {/* HELP TAB */}
+          <div className={"rpanel"+(rTab==="help"?" vis":"")}>
+            <div style={{marginBottom:14}}>
+              <div className="plbl">Quick reference</div>
+              <button className="btn full" onClick={()=>setHelpOpen(true)}>Open full guide →</button>
+            </div>
+            {[
+              ["Fix wrong type","Click coloured tag → change type in box → Save type"],
+              ["Add missing tag","Click plain word(s) → choose tag & type → Create tag"],
+              ["Fix boundary","Click tag → extend/shrink buttons"],
+              ["Split tag","Click tag → click gap between words → Confirm split"],
+              ["Split token","Click word inside tag → click gap between characters → Split token"],
+              ["Merge tags","Click first tag → Merge with… → click second"],
+              ["Delete tag","Click tag → Delete (words kept as plain text)"],
+              ["Track progress","⬜ button on each sentence — cycles ⬜→🔄→✅"],
+              ["Save/restore","Auto-saves every edit. Restore banner appears on next open"],
+              ["Switch language","Click any chip in the left sidebar"],
+            ].map(([title,desc])=>(
+              <div key={title} style={{marginBottom:12,paddingBottom:12,borderBottom:"1px solid var(--border)"}}>
+                <div style={{fontSize:12,fontWeight:600,color:"var(--text)",marginBottom:3}}>{title}</div>
+                <div style={{fontSize:11.5,color:"var(--text2)",lineHeight:1.6}}>{desc}</div>
+              </div>
+            ))}
+            <div style={{background:"var(--accentbg)",borderLeft:"3px solid var(--accent)",padding:"8px 12px",borderRadius:"0 6px 6px 0",fontSize:12,lineHeight:1.6,color:"var(--text)"}}>
+              💡 Use <b>Chrome or Edge</b> only. Avoid Internet Explorer.
+            </div>
+          </div>
+
+          {/* EXPORT TAB */}
+          <div className={"rpanel"+(rTab==="export"?" vis":"")}>
+            <div className="psec">
+              <span className="plbl">Export files</span>
+              <button className="btn pri full" onClick={expXML}><I.Download s={13}/> Corrected XML</button>
+              <button className="btn full" onClick={expLog}><I.Json s={13}/> Audit log JSON</button>
+              <button className="btn full" onClick={expCoNLL}><I.File s={13}/> CoNLL / IOB2</button>
+            </div>
+            <div className="psec">
+              <span className="plbl">Session</span>
+              <button className="btn full" onClick={()=>{if(window.confirm("Clear saved session?"))localStorage.removeItem(LS_KEY);}}>🗑 Clear saved session</button>
+            </div>
+            {errCounts.length>0&&BarChart&&<div>
+              <span className="plbl">Error type breakdown</span>
+              <ResponsiveContainer width="100%" height={90}>
+                <BarChart data={errCounts} margin={{top:0,right:0,bottom:0,left:-30}}>
+                  <XAxis dataKey="name" tick={{fontSize:8,fill:"var(--text2)"}} interval={0} angle={-20} textAnchor="end" height={28}/>
+                  <YAxis tick={{fontSize:8,fill:"var(--text2)"}}/>
+                  <Tooltip contentStyle={{background:"var(--surf2)",border:"1px solid var(--border)",borderRadius:6,fontSize:10}}/>
+                  <Bar dataKey="value" fill="var(--accent)" radius={[2,2,0,0]}/>
+                </BarChart>
+              </ResponsiveContainer>
+              <div style={{marginTop:6}}>
+                {log.slice(0,12).map((l,i)=>(
+                  <div key={i} className="log-item">
+                    <span className="log-time">{l.time}</span>
+                    {l.type!=="INFO"&&<span className="log-type">{l.type}</span>}
+                    <span className="log-msg">{l.action.replace(/^\[[^\]]+\]\s*/,"")}</span>
+                  </div>
+                ))}
+              </div>
+            </div>}
+          </div>
+
+          {/* SETTINGS TAB */}
+          <div className={"rpanel"+(rTab==="settings"?" vis":"")}>
+            <div className="psec">
+              <span className="plbl">Language</span>
+              <select className="sel-inp" value={lang} onChange={e=>setLang(e.target.value)}>
+                {Object.entries(LANGS).map(([k,v])=><option key={k} value={k}>{v.native} {v.name}{k==="urdu"?" (RTL)":""}</option>)}
+              </select>
+            </div>
+            <div className="psec">
+              <span className="plbl">Tag names (comma separated)</span>
+              <input className="inp" id="cfg-tags" defaultValue={tagNames.join(", ")}/>
+              <span className="plbl">Allowed types (comma separated)</span>
+              <textarea className="inp" id="cfg-types" defaultValue={allowedTypes.join(", ")} rows={4} style={{resize:"vertical"}}/>
+              <button className="btn pri full" onClick={()=>{
+                const tags=document.getElementById("cfg-tags").value.split(",").map(s=>s.trim()).filter(Boolean);
+                const types=document.getElementById("cfg-types").value.split(",").map(s=>s.trim()).filter(Boolean);
+                if(tags.length)setTagNames(tags);if(types.length)setAllowedTypes(types);
+                schedVal();pushLog("[SETTINGS] Updated config");
+              }}>Apply settings</button>
+            </div>
+            <div className="psec">
+              <span className="plbl">Load XML</span>
+              <button className="btn full" onClick={()=>document.getElementById("file-in").click()}><I.Upload s={13}/> Load XML file</button>
+              <button className="btn full" onClick={()=>loadXML(SAMPLE,"sample.xml")}>Load sample corpus</button>
+              <textarea className="inp" rows={3} placeholder="…or paste XML here" id="paste-xml" style={{resize:"vertical"}}/>
+              <button className="btn full" onClick={()=>{const v=document.getElementById("paste-xml").value;if(v.trim())loadXML(v,"pasted.xml");}}>Load pasted XML</button>
+            </div>
+          </div>
+        </>}
+      </aside>
     </div>
 
-    <div class="card">
-      <h3>Session stats</h3>
-      <div id="stats"><div class="insp-empty">No file loaded yet.</div></div>
-    </div>
-
-    <div class="card">
-      <h3>Validation</h3>
-      <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;margin-bottom:8px;cursor:pointer;">
-        <input type="checkbox" id="chkHeuristic" style="width:auto;margin:0;">
-        Check for untagged number words <span style="color:var(--text-muted);font-size:10px;">(slow on large files)</span>
-      </label>
-      <div id="validation" class="val-list"><div class="insp-empty">Load a file to see checks.</div></div>
-    </div>
-
-    <div class="card">
-      <details class="settings">
-        <summary>Tag &amp; type settings</summary>
-        <label class="insp-label">Annotation tag names (comma separated)</label>
-        <textarea id="cfgTagNames" rows="2">NUMEX, ENAMEX, TIMEX</textarea>
-        <label class="insp-label">Allowed entity types (comma separated)</label>
-        <textarea id="cfgTypes" rows="4">QUANTITY, COUNT, UNIT, DISTANCE, MONEY, AGE, PERIOD, PERSON, LOCATION, ORGANIZATION, DATE, TIME, DESIGNATION, FACILITY, GPE</textarea>
-        <button class="btn" id="applyCfgBtn" style="width:100%;">Apply settings</button>
-      </details>
-    </div>
-  </div>
-
-  <!-- CENTER COLUMN -->
-  <div class="center-col">
-    <div class="canvas-wrap" id="canvasWrap">
-      <div class="canvas-empty" id="canvasEmpty">
-        <div class="big">No file loaded</div>
-        <p>Load an XML annotation file, paste a fragment, or try the sample to see how correction works.</p>
-        <p style="font-size:12px;">Click a plain word to start a new tag. Click an existing tag to edit, split, merge, or delete it.</p>
+    {/* COMMAND PALETTE */}
+    {cmdOpen&&<div className="cmd-ov" onClick={()=>setCmdOpen(false)}>
+      <div className="cmd-box" onClick={e=>e.stopPropagation()}>
+        <div className="cmd-inp-row">
+          <I.Search s={16}/>
+          <input autoFocus className="cmd-inp" placeholder="Search actions, languages, sentences…" value={cmdQ} onChange={e=>{setCmdQ(e.target.value);setCmdHl(0);}}
+            onKeyDown={e=>{
+              if(e.key==="ArrowDown"){e.preventDefault();setCmdHl(h=>Math.min(h+1,Math.min(cmdItems.length,20)-1));}
+              if(e.key==="ArrowUp"){e.preventDefault();setCmdHl(h=>Math.max(h-1,0));}
+              if(e.key==="Enter"){if(cmdItems[cmdHl]){cmdItems[cmdHl].action();setCmdOpen(false);}}
+              if(e.key==="Escape")setCmdOpen(false);
+            }}/>
+          <button className="iBtn" onClick={()=>setCmdOpen(false)}><I.X/></button>
+        </div>
+        <div className="cmd-list">
+          {cmdItems.slice(0,20).map((item,i)=>{
+            const showSec=i===0||cmdItems[i-1].sec!==item.sec;
+            return<React.Fragment key={i}>
+              {showSec&&<div className="cmd-sec">{item.sec}</div>}
+              <div className={"cmd-item"+(cmdHl===i?" hl":"")} onMouseEnter={()=>setCmdHl(i)} onClick={()=>{item.action();setCmdOpen(false);}}>
+                <div className="cmd-icon">{item.icon}</div>
+                <span>{item.label}</span>
+                {item.kbd&&<span className="cmd-kbd">{item.kbd}</span>}
+              </div>
+            </React.Fragment>;
+          })}
+          {cmdItems.length===0&&<div style={{padding:"16px 10px",color:"var(--text2)",fontSize:13}}>No results for "{cmdQ}"</div>}
+        </div>
       </div>
-      <div class="progress-bar-wrap" id="progressWrap">
-        <div class="progress-label" id="progressLabel">0 / 0 sentences reviewed</div>
-        <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>}
+
+    {/* HELP MODAL */}
+    {helpOpen&&<div className="hm-ov" onClick={()=>setHelpOpen(false)}>
+      <div className="hm-box" onClick={e=>e.stopPropagation()}>
+        <div className="hm-hdr">
+          <h2>पुष्पक — How to use</h2>
+          <button className="iBtn" onClick={()=>setHelpOpen(false)} style={{width:30,height:30}}><I.X/></button>
+        </div>
+        <div className="hm-body">
+          <div className="hm-sec">
+            <h3>🚀 Getting started</h3>
+            <div className="hm-step"><div className="hm-num">1</div><div className="hm-text">Click <b>Load XML file</b> in the header and select your annotated XML corpus file. Or click <b>Load sample</b> to try with demo data.</div></div>
+            <div className="hm-step"><div className="hm-num">2</div><div className="hm-text">Your sentences appear in the center. Existing annotations show as <b>coloured spans</b> with a label showing tag type and ID.</div></div>
+            <div className="hm-step"><div className="hm-num">3</div><div className="hm-text">The <b>Inspector tab</b> on the right updates as you click. All corrections happen there — no XML editing needed.</div></div>
+            <div className="hm-tip">💡 Use <b>Chrome or Edge</b> only. The tool does not work in Internet Explorer.</div>
+          </div>
+          <div className="hm-sec">
+            <h3>✏ Fixing a wrong tag type</h3>
+            <div className="hm-step"><div className="hm-num">1</div><div className="hm-text">Click the coloured annotation span.</div></div>
+            <div className="hm-step"><div className="hm-num">2</div><div className="hm-text">Change the type in the Inspector and click <b>Save type</b>.</div></div>
+          </div>
+          <div className="hm-sec">
+            <h3>➕ Adding a missing tag</h3>
+            <div className="hm-step"><div className="hm-num">1</div><div className="hm-text">Click one or more plain words (they highlight).</div></div>
+            <div className="hm-step"><div className="hm-num">2</div><div className="hm-text">Choose tag name and type in Inspector → <b>Create tag</b>.</div></div>
+          </div>
+          <div className="hm-sec">
+            <h3>↔ Fixing wrong boundaries</h3>
+            <table className="hm-tbl"><thead><tr><th>Button</th><th>Effect</th></tr></thead><tbody>
+              <tr><td>◀ extend</td><td>Pulls the word to the left into the tag</td></tr>
+              <tr><td>extend ▶</td><td>Pulls the word to the right into the tag</td></tr>
+              <tr><td>shrink ◀</td><td>Removes the leftmost word from the tag</td></tr>
+              <tr><td>shrink ▶</td><td>Removes the rightmost word from the tag</td></tr>
+            </tbody></table>
+          </div>
+          <div className="hm-sec">
+            <h3>✂ Splitting a tag into two</h3>
+            <div className="hm-step"><div className="hm-num">1</div><div className="hm-text">Click the annotation → in <b>Split annotation</b>, click the gap between words.</div></div>
+            <div className="hm-step"><div className="hm-num">2</div><div className="hm-text">Enter type for the second part → <b>Confirm split</b>.</div></div>
+            <div className="hm-tip">Example: <code>NUMEX:QUANTITY [रंगाचे, २०-४० सेमी]</code> → split into COUNT + UNIT parts.</div>
+          </div>
+          <div className="hm-sec">
+            <h3>🔡 Splitting a word token (e.g. (७० → ( + ७०)</h3>
+            <div className="hm-step"><div className="hm-num">1</div><div className="hm-text">Click the word inside an annotation (e.g. <code>(७०</code>).</div></div>
+            <div className="hm-step"><div className="hm-num">2</div><div className="hm-text">The character picker appears. Click the gap between characters.</div></div>
+            <div className="hm-step"><div className="hm-num">3</div><div className="hm-text">Click <b>Split token</b>. One word node becomes two.</div></div>
+            <div className="hm-tip">Also works for compound numbers: <code>१२०-१७०</code> → <code>१२०</code> + <code>-१७०</code></div>
+          </div>
+          <div className="hm-sec">
+            <h3>🔀 Merging two adjacent tags</h3>
+            <div className="hm-step"><div className="hm-num">1</div><div className="hm-text">Click first tag → <b>Merge with…</b>. Tag turns yellow.</div></div>
+            <div className="hm-step"><div className="hm-num">2</div><div className="hm-text">Click the adjacent second tag. Tags must have no plain words between them.</div></div>
+          </div>
+          <div className="hm-sec">
+            <h3>📊 Progress tracking</h3>
+            <div className="hm-step"><div className="hm-num">1</div><div className="hm-text">Each sentence has a status button (top right) — click to cycle: ⬜ → 🔄 → ✅.</div></div>
+            <div className="hm-step"><div className="hm-num">2</div><div className="hm-text">Progress bar in the left sidebar updates automatically.</div></div>
+            <div className="hm-step"><div className="hm-num">3</div><div className="hm-text"><b>📍 Jump to last edit</b> button scrolls back to your last correction.</div></div>
+          </div>
+          <div className="hm-sec">
+            <h3>💾 Auto-save and restore</h3>
+            <div className="hm-step"><div className="hm-num">1</div><div className="hm-text">Every correction saves automatically. The dot in the header flashes green when saved.</div></div>
+            <div className="hm-step"><div className="hm-num">2</div><div className="hm-text">Close or refresh the browser — a restore prompt appears on next open.</div></div>
+            <div className="hm-step"><div className="hm-num">3</div><div className="hm-text">Click <b>Export corrected XML</b> at the end of each session.</div></div>
+            <div className="hm-tip">⚠ Export to your computer after every session — localStorage can be cleared by the browser.</div>
+          </div>
+          <div className="hm-sec">
+            <h3>🌐 Supported languages (12)</h3>
+            <table className="hm-tbl"><thead><tr><th>#</th><th>Language</th><th>Script</th><th>Dir</th></tr></thead><tbody>
+              {Object.entries(LANGS).map(([k,v],i)=><tr key={k}><td>{i+1}</td><td>{v.native} {v.name}</td><td>{k==="urdu"?"Arabic/Nastaliq":k==="english"?"Latin":"Indic"}</td><td>{v.dir.toUpperCase()}</td></tr>)}
+            </tbody></table>
+            <div style={{marginTop:8,fontSize:12,color:"var(--text2)"}}>Click any language chip in the left sidebar to switch. Urdu text automatically flips to right-to-left.</div>
+          </div>
+          <div className="hm-sec">
+            <h3>⌨ Keyboard shortcuts</h3>
+            <table className="hm-tbl"><thead><tr><th>Shortcut</th><th>Action</th></tr></thead><tbody>
+              <tr><td>Ctrl+K</td><td>Open command palette</td></tr>
+              <tr><td>Ctrl+Z</td><td>Undo last edit</td></tr>
+              <tr><td>Ctrl+Y / Ctrl+Shift+Z</td><td>Redo</td></tr>
+              <tr><td>Escape</td><td>Close modals, deselect all</td></tr>
+            </tbody></table>
+          </div>
+          <div className="hm-footer">
+            पुष्पक — Developed by <b>Govind Kumar Soni</b> · CFILT Lab, IIT Bombay
+          </div>
+        </div>
       </div>
-      <div id="canvas"></div>
-    </div>
-    <div class="card legend" style="margin-top:14px;">
-      <strong style="color:var(--text-muted);margin-right:4px;">Legend:</strong>
-      <span><span class="dot" style="background:#4F86C6"></span>COUNT</span>
-      <span><span class="dot" style="background:#3FA796"></span>UNIT</span>
-      <span><span class="dot" style="background:#CC9544"></span>QUANTITY</span>
-      <span><span class="dot" style="background:#8E6FC9"></span>DISTANCE</span>
-      <span><span class="dot" style="background:#D4654F"></span>PERSON</span>
-      <span><span class="dot" style="background:#4F9FC6"></span>LOCATION</span>
-      <span style="margin-left:auto;color:var(--text-muted);">colors auto-assign for custom types</span>
-    </div>
-  </div>
-
-  <!-- RIGHT COLUMN -->
-  <div class="right-col">
-    <div class="card">
-      <h3>Inspector</h3>
-      <div id="inspector"><div class="insp-empty">Click a word to start a new tag, or click an existing annotation to edit it.</div></div>
-    </div>
-  </div>
-
-</div>
-
-<div class="card log-card">
-  <h3>Correction log (this session)</h3>
-  <div id="logList" class="log-list"><div class="insp-empty">No corrections yet this session.</div></div>
-</div>
-
-<footer class="app-footer">
-  <span class="devanagari">पुष्पक</span> — developed by <strong>Govind Kumar Soni</strong>
-</footer>
-
-<script>
-(function(){
-  "use strict";
-
-  // ---------------- state ----------------
-  let xmlDoc = null;
-  let currentFileName = "annotations.xml";
-  let uidCounter = 1;
-  let uidMap = new Map();        // uid -> XML element node
-  let nodeToUid = new WeakMap(); // XML element node -> uid
-  let selectedWordUids = new Set();
-  let selectedAnnotationUid = null;
-  let mergeModeFirstUid = null;
-  let correctionLog = [];
-  let filesProcessedCount = 0;
-  let validationIssues = [];
-
-  // per-sentence progress: key = sentence label, value = "none"|"inprogress"|"done"
-  let sentenceProgress = {};
-  const LS_KEY = "pushpak_session_v1";
-  let _autoSaveTimer = null;
-
-  let config = {
-    tagNames: ["NUMEX","ENAMEX","TIMEX"],
-    allowedTypes: ["QUANTITY","COUNT","UNIT","DISTANCE","MONEY","AGE","PERIOD","PERSON","LOCATION","ORGANIZATION","DATE","TIME","DESIGNATION","FACILITY","GPE"]
-  };
-
-  const TYPE_COLORS = {
-    QUANTITY:"#CC9544", COUNT:"#4F86C6", UNIT:"#3FA796", DISTANCE:"#8E6FC9",
-    MONEY:"#4FA651", AGE:"#C9637A", PERIOD:"#C9A23F", PERSON:"#D4654F",
-    LOCATION:"#4F9FC6", ORGANIZATION:"#9F7FD1", DATE:"#6FA88F", TIME:"#E0A85B"
-  };
-  const FALLBACK_PALETTE = ["#4F86C6","#3FA796","#CC9544","#8E6FC9","#4FA651","#C9637A","#C9A23F","#D4654F","#4F9FC6","#9F7FD1"];
-
-  function colorForType(type){
-    const key = (type||"").toUpperCase();
-    if (TYPE_COLORS[key]) return TYPE_COLORS[key];
-    let hash = 0;
-    for (let i=0;i<key.length;i++) hash = (hash*31 + key.charCodeAt(i)) >>> 0;
-    return FALLBACK_PALETTE[hash % FALLBACK_PALETTE.length];
-  }
-
-  function escapeHtml(s){
-    const d = document.createElement("div");
-    d.textContent = s == null ? "" : String(s);
-    return d.innerHTML;
-  }
-
-  function tagNamesUpper(){ return config.tagNames.map(t=>t.toUpperCase()); }
-
-  function log(action){
-    correctionLog.unshift({ time: new Date().toLocaleTimeString(), action });
-    renderLog();
-  }
-
-  function renderLog(){
-    const el = document.getElementById("logList");
-    if (correctionLog.length === 0){
-      el.innerHTML = '<div class="insp-empty">No corrections yet this session.</div>';
-      return;
-    }
-    el.innerHTML = correctionLog.slice(0,300).map(l=>
-      `<div class="log-item"><span class="log-time mono">${l.time}</span><span>${escapeHtml(l.action)}</span></div>`
-    ).join("");
-  }
-
-  // ---------------- loading ----------------
-  function showCanvasState(hasDoc){
-    document.getElementById("canvasEmpty").style.display = hasDoc ? "none" : "block";
-  }
-
-  function loadXMLString(str){
-    const parser = new DOMParser();
-    let doc = parser.parseFromString(str, "application/xml");
-    let perr = doc.querySelector("parsererror");
-    if (perr){
-      const wrapped = "<ROOT>" + str + "</ROOT>";
-      doc = parser.parseFromString(wrapped, "application/xml");
-      perr = doc.querySelector("parsererror");
-      if (perr){
-        alert("Could not parse this as XML, even after attempting to auto-wrap it.\n\nCheck for unescaped characters (like a bare & or <) or mismatched tags.");
-        return;
-      }
-      log("Input was not a single well-formed XML document — auto-wrapped in <ROOT> for editing.");
-    }
-    xmlDoc = doc;
-    filesProcessedCount++;
-    selectedAnnotationUid = null;
-    selectedWordUids.clear();
-    mergeModeFirstUid = null;
-    showCanvasState(true);
-    render();
-    initMaxEntityId();
-    runValidation();
-  }
-
-  function findContainers(root){
-    const sentenceTagNames = ["SENTENCE","SENT","S"];
-    const found = Array.from(root.querySelectorAll("*")).filter(el =>
-      sentenceTagNames.includes(el.tagName.toUpperCase())
-    );
-    if (found.length > 0) return found;
-    return [root];
-  }
-
-  // ---------------- rendering ----------------
-  function render(){
-    uidMap = new Map();
-    nodeToUid = new WeakMap();
-    uidCounter = 1;
-    const canvas = document.getElementById("canvas");
-    canvas.innerHTML = "";
-    if (!xmlDoc){ showCanvasState(false); updateInspector(); updateStats(); return; }
-
-    const containers = findContainers(xmlDoc.documentElement);
-    containers.forEach((c, i) => canvas.appendChild(renderContainer(c, i)));
-    updateInspector();
-    updateStats();
-    updateProgressBar();
-  }
-
-  function renderContainer(containerEl, idx){
-    const wrap = document.createElement("div");
-    wrap.className = "sentence-block";
-
-    const isRootContainer = (containerEl === xmlDoc.documentElement);
-    const label = isRootContainer
-      ? "DOCUMENT"
-      : (containerEl.tagName + (containerEl.getAttribute("ID") ? " #" + containerEl.getAttribute("ID") : " " + (idx+1)));
-
-    const key = getSentenceKey(containerEl, idx);
-    const status = getSentenceStatus(key);
-    wrap.dataset.key = key;
-    wrap.dataset.status = status;
-
-    const head = document.createElement("div");
-    head.className = "sentence-head mono";
-
-    const headLabel = document.createElement("span");
-    headLabel.textContent = label;
-    head.appendChild(headLabel);
-
-    const statusBtn = document.createElement("button");
-    statusBtn.className = "status-btn";
-    statusBtn.title = "Click to cycle: Not reviewed → In progress → Done";
-    statusBtn.textContent = statusIcon(status);
-    statusBtn.addEventListener("click", (e) => { e.stopPropagation(); cycleSentenceStatus(key); });
-    head.appendChild(statusBtn);
-
-    wrap.appendChild(head);
-
-    const p = document.createElement("div");
-    p.className = "sentence-text";
-    Array.from(containerEl.childNodes).forEach(child => appendChildInline(p, child));
-    wrap.appendChild(p);
-
-    return wrap;
-  }
-
-  function appendChildInline(frag, child){
-    if (child.nodeType === 3){ // text node
-      const t = child.textContent;
-      if (t.trim()){
-        const span = document.createElement("span");
-        span.className = "stray-text";
-        span.textContent = t;
-        frag.appendChild(span);
-      } else if (t.length){
-        frag.appendChild(document.createTextNode(" "));
-      }
-      return;
-    }
-    if (child.nodeType !== 1) return;
-    const tag = child.tagName;
-
-    if (tag.toUpperCase() === "W"){
-      const uid = uidCounter++;
-      uidMap.set(uid, child); nodeToUid.set(child, uid);
-      const span = document.createElement("span");
-      span.className = "word" + (selectedWordUids.has(uid) ? " selected" : "");
-      span.dataset.uid = uid; span.dataset.kind = "word";
-      span.textContent = child.textContent.trim();
-      frag.appendChild(span);
-      frag.appendChild(document.createTextNode(" "));
-      return;
-    }
-
-    if (tagNamesUpper().includes(tag.toUpperCase())){
-      const uid = uidCounter++;
-      uidMap.set(uid, child); nodeToUid.set(child, uid);
-      const type = child.getAttribute("TYPE") || "?";
-      const id = child.getAttribute("ID") || "?";
-      const span = document.createElement("span");
-      let cls = "annotation";
-      if (uid === selectedAnnotationUid) cls += " selected";
-      if (uid === mergeModeFirstUid) cls += " merge-pending";
-      span.className = cls;
-      span.dataset.uid = uid; span.dataset.kind = "annotation";
-      span.style.setProperty("--type-color", colorForType(type));
-
-      const chip = document.createElement("span");
-      chip.className = "ann-chip";
-      chip.textContent = tag + ":" + type + " #" + id;
-      span.appendChild(chip);
-
-      // render each W inside annotation as individually clickable for token-split
-      const words = Array.from(child.children).filter(c => c.tagName.toUpperCase() === "W");
-      const textSpan = document.createElement("span");
-      textSpan.className = "ann-text";
-      words.forEach((w, i) => {
-        const wuid = uidCounter++;
-        uidMap.set(wuid, w); nodeToUid.set(w, wuid);
-        const wspan = document.createElement("span");
-        wspan.className = "ann-word" + (hasPunct(w.textContent.trim()) ? " has-punct" : "");
-        wspan.dataset.uid = wuid; wspan.dataset.kind = "annword";
-        wspan.textContent = w.textContent.trim();
-        textSpan.appendChild(wspan);
-        if (i < words.length - 1) textSpan.appendChild(document.createTextNode(" "));
-      });
-      span.appendChild(textSpan);
-
-      frag.appendChild(span);
-      frag.appendChild(document.createTextNode(" "));
-      return;
-    }
-
-    // unknown wrapper tag: flatten and recurse so its contents still render
-    Array.from(child.childNodes).forEach(gc => appendChildInline(frag, gc));
-  }
-
-  // ---------------- canvas interaction ----------------
-  // ---------- lightweight selection update (no DOM rebuild) ----------
-  function updateSelection(){
-    // words
-    document.querySelectorAll(".word[data-uid]").forEach(el => {
-      const uid = Number(el.dataset.uid);
-      el.classList.toggle("selected", selectedWordUids.has(uid));
-    });
-    // ann-words inside annotations
-    document.querySelectorAll(".ann-word[data-uid]").forEach(el => {
-      const uid = Number(el.dataset.uid);
-      el.classList.toggle("selected", selectedWordUids.has(uid));
-    });
-    // annotations
-    document.querySelectorAll(".annotation[data-uid]").forEach(el => {
-      const uid = Number(el.dataset.uid);
-      el.classList.toggle("selected", uid === selectedAnnotationUid);
-      el.classList.toggle("merge-pending", uid === mergeModeFirstUid);
-    });
-    updateInspector();
-    updateStats();
-  }
-
-  document.getElementById("canvas").addEventListener("click", function(e){
-    const t = e.target.closest("[data-uid]");
-    if (!t) return;
-    const uid = Number(t.dataset.uid);
-    const kind = t.dataset.kind;
-
-    if (kind === "word"){
-      if (mergeModeFirstUid !== null) return;
-      if (selectedWordUids.has(uid)) selectedWordUids.delete(uid); else selectedWordUids.add(uid);
-      selectedAnnotationUid = null;
-      updateSelection();
-    } else if (kind === "annword"){
-      if (mergeModeFirstUid !== null) return;
-      selectedWordUids.clear();
-      selectedWordUids.add(uid);
-      selectedAnnotationUid = null;
-      updateSelection();
-    } else if (kind === "annotation"){
-      if (mergeModeFirstUid !== null){
-        if (mergeModeFirstUid === uid){ mergeModeFirstUid = null; updateSelection(); return; }
-        attemptMerge(mergeModeFirstUid, uid);
-        mergeModeFirstUid = null;
-        return;
-      }
-      selectedAnnotationUid = (selectedAnnotationUid === uid) ? null : uid;
-      selectedWordUids.clear();
-      updateSelection();
-    }
-  });
-
-  // ---------------- editing operations ----------------
-
-  // cached max ID — avoids full DOM scan on every create/split
-  let _maxEntityId = 0;
-  function initMaxEntityId(){
-    _maxEntityId = 0;
-    const names = tagNamesUpper();
-    Array.from(xmlDoc.getElementsByTagName("*")).forEach(el => {
-      if (names.includes(el.tagName.toUpperCase())){
-        const id = parseInt(el.getAttribute("ID"), 10);
-        if (!isNaN(id) && id > _maxEntityId) _maxEntityId = id;
-      }
-    });
-  }
-  function nextEntityId(){ return ++_maxEntityId; }
-
-  // debounced validation — waits 400 ms after last change before running
-  let _valTimer = null;
-  function runValidationDebounced(){
-    if (_valTimer) clearTimeout(_valTimer);
-    _valTimer = setTimeout(runValidation, 400);
-  }
-
-  function changeType(uid, newType){
-    const el = uidMap.get(uid); if (!el) return;
-    const old = el.getAttribute("TYPE");
-    el.setAttribute("TYPE", newType);
-    log("Changed " + el.tagName + " #" + el.getAttribute("ID") + " type " + old + " \u2192 " + newType);
-    render(); runValidationDebounced(); scheduleAutoSave();
-  }
-
-  function deleteAnnotation(uid){
-    const el = uidMap.get(uid); if (!el) return;
-    const parent = el.parentNode;
-    const words = Array.from(el.children).filter(c => c.tagName.toUpperCase() === "W");
-    words.forEach(w => parent.insertBefore(w, el));
-    const desc = el.tagName + " #" + el.getAttribute("ID") + " (" + el.getAttribute("TYPE") + ")";
-    parent.removeChild(el);
-    log("Deleted " + desc + " — words kept as plain text");
-    selectedAnnotationUid = null;
-    render(); runValidationDebounced(); scheduleAutoSave();
-  }
-
-  function extendBoundary(uid, side){
-    const el = uidMap.get(uid); if (!el) return;
-    const parent = el.parentNode;
-    if (side === "left"){
-      let prev = el.previousSibling;
-      while (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev = prev.previousSibling;
-      if (prev && prev.nodeType === 1 && prev.tagName.toUpperCase() === "W"){
-        el.insertBefore(prev, el.firstChild);
-        log("Extended " + el.tagName + " #" + el.getAttribute("ID") + " left to include \"" + prev.textContent.trim() + "\"");
-      } else { alert("No plain word to the left to extend into."); return; }
-    } else {
-      let next = el.nextSibling;
-      while (next && next.nodeType === 3 && !next.textContent.trim()) next = next.nextSibling;
-      if (next && next.nodeType === 1 && next.tagName.toUpperCase() === "W"){
-        el.appendChild(next);
-        log("Extended " + el.tagName + " #" + el.getAttribute("ID") + " right to include \"" + next.textContent.trim() + "\"");
-      } else { alert("No plain word to the right to extend into."); return; }
-    }
-    render(); runValidationDebounced(); scheduleAutoSave();
-  }
-
-  function shrinkBoundary(uid, side){
-    const el = uidMap.get(uid); if (!el) return;
-    const words = Array.from(el.children).filter(c => c.tagName.toUpperCase() === "W");
-    if (words.length <= 1){
-      alert("Only one word left in this tag — delete it instead if it should not be tagged.");
-      return;
-    }
-    const w = side === "left" ? words[0] : words[words.length-1];
-    const parent = el.parentNode;
-    parent.insertBefore(w, side === "left" ? el : el.nextSibling);
-    log("Shrank " + el.tagName + " #" + el.getAttribute("ID") + " — removed \"" + w.textContent.trim() + "\" from the " + side);
-    render(); runValidationDebounced(); scheduleAutoSave();
-  }
-
-  function openSplitPrompt(uid, words){
-    const labels = words.map((w,i) => (i+1) + ":" + w.textContent.trim()).join("   ");
-    const idxStr = prompt("Words in this tag:\n" + labels + "\n\nEnter the number of the LAST word that should stay in the FIRST part (1-" + (words.length-1) + "):");
-    if (idxStr === null) return;
-    const idx = parseInt(idxStr, 10);
-    if (isNaN(idx) || idx < 1 || idx >= words.length){ alert("Invalid split point."); return; }
-    const el = uidMap.get(uid);
-    const newType = prompt("Entity TYPE for the new second part:", el.getAttribute("TYPE") || "");
-    if (newType === null) return;
-    splitAnnotation(uid, idx, newType.trim().toUpperCase());
-  }
-
-  function splitAnnotation(uid, splitIndex, newType){
-    const el = uidMap.get(uid); if (!el) return;
-    const words = Array.from(el.children).filter(c => c.tagName.toUpperCase() === "W");
-    if (splitIndex <= 0 || splitIndex >= words.length){ alert("Invalid split point."); return; }
-    const tagName = el.tagName;
-    const origId = el.getAttribute("ID");
-    const origType = el.getAttribute("TYPE");
-    const secondId = nextEntityId();
-    const second = xmlDoc.createElement(tagName);
-    second.setAttribute("ID", String(secondId));
-    second.setAttribute("TYPE", newType || origType);
-    for (let i = splitIndex; i < words.length; i++) second.appendChild(words[i]);
-    el.parentNode.insertBefore(second, el.nextSibling);
-    log("Split " + tagName + " #" + origId + " \u2192 kept #" + origId + " (" + splitIndex + " word" + (splitIndex>1?"s":"") + ") + new #" + secondId + " (" + (newType||origType) + ")");
-    selectedAnnotationUid = null;
-    render(); runValidationDebounced(); scheduleAutoSave();
-  }
-
-  // ---------- split word token (punctuation attached to digit/word) ----------
-  const LEADING_PUNCT  = /^([(\[{""''«‹।॥'"]+)/u;
-  const TRAILING_PUNCT = /([)\]}"'»›।॥'".,;:!?]+)$/u;
-
-  function hasPunct(text){
-    return LEADING_PUNCT.test(text) || TRAILING_PUNCT.test(text);
-  }
-
-  function computePunctParts(text){
-    let rest = text;
-    const parts = [];
-    const leadM = LEADING_PUNCT.exec(rest);
-    if (leadM){ parts.push(leadM[1]); rest = rest.slice(leadM[1].length); }
-    const trailM = TRAILING_PUNCT.exec(rest);
-    if (trailM){
-      const core = rest.slice(0, rest.length - trailM[1].length);
-      if (core) parts.push(core);
-      parts.push(trailM[1]);
-    } else {
-      if (rest) parts.push(rest);
-    }
-    return parts.filter(Boolean);
-  }
-
-  function splitWordToken(uid){
-    const el = uidMap.get(uid); if (!el || el.tagName.toUpperCase() !== "W") return;
-    const text = el.textContent.trim();
-    const parts = computePunctParts(text);
-    if (parts.length < 2){ alert("No separable punctuation found in this token."); return; }
-
-    const label = parts.map((p,i)=>(i+1)+": "+p).join("   |   ");
-    const answer = prompt(
-      "Word token: " + text + "\n\n" +
-      "Will be split into:\n" + label + "\n\n" +
-      "Each part becomes its own <W> token. Click OK to confirm.",
-      "OK"
-    );
-    if (answer === null) return;
-
-    const parent = el.parentNode;
-    const newNodes = parts.map(p => {
-      const w = xmlDoc.createElement("W");
-      w.textContent = p;
-      return w;
-    });
-    newNodes.forEach(n => parent.insertBefore(n, el));
-    parent.removeChild(el);
-    log("Split word token [" + text + "] into: " + parts.join(" | "));
-    selectedWordUids.clear();
-    render(); runValidationDebounced(); scheduleAutoSave();
-  }
-
-  function attemptMerge(uid1, uid2){
-    const a = uidMap.get(uid1), b = uidMap.get(uid2);
-    if (!a || !b) return;
-    if (a.parentNode !== b.parentNode){ alert("Can only merge annotations within the same sentence."); render(); return; }
-    let first = a, second = b;
-    const pos = a.compareDocumentPosition(b);
-    if (pos & Node.DOCUMENT_POSITION_PRECEDING){ first = b; second = a; }
-    let n = first.nextSibling;
-    let adjacent = false;
-    while (n){
-      if (n === second){ adjacent = true; break; }
-      if (!(n.nodeType === 3 && !n.textContent.trim())) break;
-      n = n.nextSibling;
-    }
-    if (!adjacent){ alert("Annotations must be adjacent (no words in between) to merge."); render(); return; }
-    const newType = prompt("Merging " + first.tagName + " #" + first.getAttribute("ID") + " + " + second.tagName + " #" + second.getAttribute("ID") + ".\nEnter TYPE for the merged annotation:", first.getAttribute("TYPE") || "");
-    if (newType === null){ render(); return; }
-    const firstId = first.getAttribute("ID"), secondId = second.getAttribute("ID");
-    const secondWords = Array.from(second.children).filter(c => c.tagName.toUpperCase() === "W");
-    secondWords.forEach(w => first.appendChild(w));
-    second.parentNode.removeChild(second);
-    first.setAttribute("TYPE", newType.trim().toUpperCase() || first.getAttribute("TYPE"));
-    log("Merged #" + firstId + " + #" + secondId + " \u2192 #" + firstId + " (" + first.getAttribute("TYPE") + ")");
-    selectedAnnotationUid = null;
-    render(); runValidationDebounced(); scheduleAutoSave();
-  }
-
-  function createAnnotationFromSelection(tagName, type){
-    if (selectedWordUids.size === 0){ alert("Select one or more words first."); return; }
-    const nodes = Array.from(selectedWordUids).map(uid => uidMap.get(uid)).filter(Boolean);
-    const parent = nodes[0].parentNode;
-    if (!nodes.every(n => n.parentNode === parent)){ alert("Selected words must be in the same sentence."); return; }
-    nodes.sort((x,y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
-
-    let cursor = nodes[0], i = 0;
-    while (cursor){
-      if (cursor.nodeType === 1){
-        if (cursor !== nodes[i]){ alert("Selected words must be contiguous (no un-selected words in between)."); return; }
-        i++;
-        if (i === nodes.length) break;
-      }
-      cursor = cursor.nextSibling;
-    }
-
-    const id = nextEntityId();
-    const el = xmlDoc.createElement(tagName);
-    el.setAttribute("ID", String(id));
-    el.setAttribute("TYPE", type);
-    parent.insertBefore(el, nodes[0]);
-    nodes.forEach(n => el.appendChild(n));
-    log("Created " + tagName + " #" + id + " (" + type + ") over: \"" + nodes.map(n=>n.textContent.trim()).join(" ") + "\"");
-    selectedWordUids.clear();
-    render(); runValidationDebounced(); scheduleAutoSave();
-  }
-
-  // ---------------- inspector ----------------
-  function emptyInspectorHTML(){
-    return '<div class="insp-empty">Click a word to start a new tag, or click an existing annotation to edit it.</div>';
-  }
-
-  function updateInspector(){
-    const panel = document.getElementById("inspector");
-    if (!xmlDoc){ panel.innerHTML = emptyInspectorHTML(); return; }
-
-    if (selectedAnnotationUid !== null){
-      const el = uidMap.get(selectedAnnotationUid);
-      if (!el){ selectedAnnotationUid = null; panel.innerHTML = emptyInspectorHTML(); return; }
-      const words = Array.from(el.children).filter(c => c.tagName.toUpperCase() === "W");
-      const isSplitting = panel.dataset.splitUid === String(selectedAnnotationUid);
-
-      panel.innerHTML =
-        '<div class="insp-section">' +
-          '<div class="insp-label">Selected annotation</div>' +
-          '<div class="insp-tagname">' + el.tagName + ' <span class="insp-id">#' + (el.getAttribute("ID")||"?") + '</span></div>' +
-          '<div class="insp-words devanagari">' + escapeHtml(words.map(w=>w.textContent.trim()).join(" ")) + '</div>' +
-        '</div>' +
-        '<div class="insp-section">' +
-          '<label class="insp-label" for="typeSelect">Entity type</label>' +
-          '<input list="typeOptions" id="typeSelect" value="' + escapeHtml(el.getAttribute("TYPE")||"") + '">' +
-          '<datalist id="typeOptions">' + config.allowedTypes.map(t=>'<option value="'+escapeHtml(t)+'">').join("") + '</datalist>' +
-          '<button class="btn btn-primary" id="saveTypeBtn" style="width:100%;">Save type</button>' +
-        '</div>' +
-        '<div class="insp-section">' +
-          '<div class="insp-label">Boundaries</div>' +
-          '<div class="btn-row">' +
-            '<button class="btn" id="extLeftBtn">\u25C0 extend left</button>' +
-            '<button class="btn" id="extRightBtn">extend right \u25B6</button>' +
-            '<button class="btn" id="shrLeftBtn">shrink left</button>' +
-            '<button class="btn" id="shrRightBtn">shrink right</button>' +
-          '</div>' +
-        '</div>' +
-
-        // ---- inline split UI ----
-        '<div class="insp-section" id="splitSection">' +
-          '<div class="insp-label">Split annotation</div>' +
-          (words.length < 2
-            ? '<div class="insp-empty">Need at least 2 words to split.</div>'
-            : '<div class="split-picker" id="splitPicker">' +
-                '<span class="split-picker-label">Click the gap where you want to split</span>' +
-                '<div class="split-words" id="splitWords">' +
-                  words.map((w,i) =>
-                    (i === 0 ? '' : '<div class="split-divider" data-after="' + (i-1) + '" title="Split here"></div>') +
-                    '<span class="split-word">' + escapeHtml(w.textContent.trim()) + '</span>'
-                  ).join("") +
-                '</div>' +
-                '<div class="split-type-row" id="splitTypeRow" style="display:none;">' +
-                  '<label class="insp-label" for="splitNewType" style="margin-top:8px;">Type for the NEW second part</label>' +
-                  '<input list="splitTypeOptions" id="splitNewType" placeholder="e.g. UNIT" style="width:100%;padding:7px 8px;background:#1C211C;border:1px solid var(--rule);color:var(--text);border-radius:5px;font-size:13px;margin-bottom:6px;">' +
-                  '<datalist id="splitTypeOptions">' + config.allowedTypes.map(t=>'<option value="'+escapeHtml(t)+'">').join("") + '</datalist>' +
-                  '<div class="split-preview" id="splitPreview"></div>' +
-                  '<button class="btn btn-primary" id="doSplitBtn" style="width:100%;margin-top:6px;">✂ Confirm split</button>' +
-                '</div>' +
-              '</div>'
-          ) +
-        '</div>' +
-
-        '<div class="insp-section">' +
-          '<div class="insp-label">Other actions</div>' +
-          '<div class="btn-row">' +
-            '<button class="btn" id="mergeBtn">Merge with\u2026</button>' +
-            '<button class="btn btn-danger" id="deleteBtn">Delete tag</button>' +
-          '</div>' +
-        '</div>';
-
-      // wire up type save
-      document.getElementById("saveTypeBtn").onclick = () => {
-        const v = document.getElementById("typeSelect").value.trim();
-        if (v) changeType(selectedAnnotationUid, v.toUpperCase());
-      };
-      document.getElementById("extLeftBtn").onclick = () => extendBoundary(selectedAnnotationUid, "left");
-      document.getElementById("extRightBtn").onclick = () => extendBoundary(selectedAnnotationUid, "right");
-      document.getElementById("shrLeftBtn").onclick = () => shrinkBoundary(selectedAnnotationUid, "left");
-      document.getElementById("shrRightBtn").onclick = () => shrinkBoundary(selectedAnnotationUid, "right");
-      document.getElementById("deleteBtn").onclick = () => {
-        if (confirm("Delete this annotation? Words will be kept as plain text.")) deleteAnnotation(selectedAnnotationUid);
-      };
-      document.getElementById("mergeBtn").onclick = () => {
-        mergeModeFirstUid = selectedAnnotationUid; selectedAnnotationUid = null; render();
-      };
-
-      // wire up inline split picker
-      if (words.length >= 2){
-        let chosenAfter = -1;
-        const uid = selectedAnnotationUid;
-
-        const dividers = panel.querySelectorAll(".split-divider");
-        const typeRow = document.getElementById("splitTypeRow");
-        const preview = document.getElementById("splitPreview");
-        const newTypeInput = document.getElementById("splitNewType");
-
-        function updateSplitPreview(){
-          if (chosenAfter < 0){ preview.innerHTML = ""; return; }
-          const part1 = words.slice(0, chosenAfter+1).map(w=>w.textContent.trim()).join(" ");
-          const part2 = words.slice(chosenAfter+1).map(w=>w.textContent.trim()).join(" ");
-          const t2 = newTypeInput.value.trim().toUpperCase() || "?";
-          preview.innerHTML =
-            "Part 1 (" + el.getAttribute("TYPE") + "): <span>" + escapeHtml(part1) + "</span><br>" +
-            "Part 2 (" + t2 + "): <span>" + escapeHtml(part2) + "</span>";
-        }
-
-        dividers.forEach(div => {
-          div.addEventListener("click", () => {
-            dividers.forEach(d => d.classList.remove("chosen"));
-            div.classList.add("chosen");
-            chosenAfter = Number(div.dataset.after);
-            typeRow.style.display = "block";
-            newTypeInput.value = el.getAttribute("TYPE") || "";
-            updateSplitPreview();
-            newTypeInput.focus();
-          });
-        });
-
-        newTypeInput && newTypeInput.addEventListener("input", updateSplitPreview);
-
-        const doSplitBtn = document.getElementById("doSplitBtn");
-        if (doSplitBtn){
-          doSplitBtn.onclick = () => {
-            if (chosenAfter < 0){ alert("Click a gap between words first to choose the split point."); return; }
-            const newType = (newTypeInput.value.trim().toUpperCase()) || el.getAttribute("TYPE");
-            splitAnnotation(uid, chosenAfter + 1, newType);
-          };
-        }
-      }
-
-    } else if (selectedWordUids.size > 0){
-      const words = Array.from(selectedWordUids).map(u => uidMap.get(u)).filter(Boolean);
-      const singleWord = selectedWordUids.size === 1 ? words[0] : null;
-      const singleText = singleWord ? singleWord.textContent.trim() : "";
-      const showSplit = singleWord && hasPunct(singleText);
-      const splitParts = showSplit ? computePunctParts(singleText) : [];
-
-      panel.innerHTML =
-        '<div class="insp-section">' +
-          '<div class="insp-label">Selected word(s)</div>' +
-          '<div class="insp-words devanagari">' + escapeHtml(words.map(w=>w.textContent.trim()).join(" ")) + '</div>' +
-        '</div>' +
-        (showSplit
-          ? '<div class="insp-section" style="background:var(--accent-soft);border-radius:6px;padding:10px;">' +
-              '<div class="insp-label" style="color:var(--accent);">⚠ Punctuation detected in token</div>' +
-              '<div style="font-size:12px;margin-bottom:8px;line-height:1.6;">This token has punctuation glued to the number/word:<br>' +
-              '<span class="devanagari" style="font-size:15px;color:var(--accent);">' + escapeHtml(singleText) + '</span><br>' +
-              'Will split into: ' + splitParts.map(p => '<strong>' + escapeHtml(p) + '</strong>').join(' + ') + '</div>' +
-              '<button class="btn btn-primary" id="splitTokenBtn" style="width:100%;margin-bottom:6px;">✂ Split punctuation off</button>' +
-            '</div>'
-          : '') +
-        '<div class="insp-section">' +
-          '<div class="insp-label">Create new annotation</div>' +
-          '<label class="insp-label" for="newTagName">Tag name</label>' +
-          '<select id="newTagName">' + config.tagNames.map(t=>'<option value="'+escapeHtml(t)+'">'+escapeHtml(t)+'</option>').join("") + '</select>' +
-          '<label class="insp-label" for="newTagType">Entity type</label>' +
-          '<input list="typeOptions2" id="newTagType" placeholder="e.g. COUNT">' +
-          '<datalist id="typeOptions2">' + config.allowedTypes.map(t=>'<option value="'+escapeHtml(t)+'">').join("") + '</datalist>' +
-          '<button class="btn btn-primary" id="createTagBtn" style="width:100%;margin-bottom:6px;">Create annotation</button>' +
-          '<button class="btn" id="clearSelBtn" style="width:100%;">Clear selection</button>' +
-        '</div>';
-
-      if (showSplit){
-        const uid = Array.from(selectedWordUids)[0];
-        document.getElementById("splitTokenBtn").onclick = () => splitWordToken(uid);
-      }
-      document.getElementById("createTagBtn").onclick = () => {
-        const tagName = document.getElementById("newTagName").value;
-        const type = document.getElementById("newTagType").value.trim().toUpperCase();
-        if (!type){ alert("Enter an entity type."); return; }
-        createAnnotationFromSelection(tagName, type);
-      };
-      document.getElementById("clearSelBtn").onclick = () => { selectedWordUids.clear(); render(); };
-
-    } else if (mergeModeFirstUid !== null){
-      const el = uidMap.get(mergeModeFirstUid);
-      panel.innerHTML = '<div class="insp-empty">Merge mode active — click another annotation in the <em>same sentence</em> to merge with <strong>#' + (el ? escapeHtml(el.getAttribute("ID")) : "?") + '</strong>, or click it again to cancel.</div>';
-    } else {
-      panel.innerHTML = emptyInspectorHTML();
-    }
-  }
-
-  // ---------------- stats ----------------
-  function updateStats(){
-    const statsEl = document.getElementById("stats");
-    if (!xmlDoc){ statsEl.innerHTML = '<div class="insp-empty">No file loaded yet.</div>'; return; }
-    const names = tagNamesUpper();
-    // use already-built uidMap — no extra DOM scan needed
-    const byType = {};
-    let annCount = 0;
-    uidMap.forEach(el => {
-      if (el.nodeType === 1 && names.includes(el.tagName.toUpperCase())){
-        annCount++;
-        const t = (el.getAttribute("TYPE") || "UNSET").toUpperCase();
-        byType[t] = (byType[t]||0) + 1;
-      }
-    });
-    const typeRows = Object.entries(byType).sort((a,b)=>b[1]-a[1]).map(([t,c]) =>
-      '<div class="stat-row"><span><span class="dot" style="background:'+colorForType(t)+'"></span>'+escapeHtml(t)+'</span><span class="stat-count">'+c+'</span></div>'
-    ).join("");
-    statsEl.innerHTML =
-      '<div class="stat-row"><span>Files processed</span><span class="stat-count">'+filesProcessedCount+'</span></div>' +
-      '<div class="stat-row"><span>Annotations</span><span class="stat-count">'+annCount+'</span></div>' +
-      '<div class="stat-row"><span>Corrections logged</span><span class="stat-count">'+correctionLog.length+'</span></div>' +
-      '<div class="stat-row"><span>Validation flags</span><span class="stat-count">'+validationIssues.length+'</span></div>' +
-      '<div class="stat-divider"></div>' +
-      (typeRows || '<div class="insp-empty">No annotations yet.</div>');
-  }
-
-  // ---------------- validation ----------------
-  function sevIcon(sev){ return sev==="error" ? "\u26D4" : sev==="warn" ? "\u26A0\uFE0F" : "\uD83D\uDCA1"; }
-
-  function runValidation(){
-    validationIssues = [];
-    if (!xmlDoc){ renderValidationPanel(); updateStats(); return; }
-    const names = tagNamesUpper();
-
-    // collect annotations using specific tag queries — far cheaper than querySelectorAll("*")
-    const allAnn = names.flatMap(name => Array.from(xmlDoc.getElementsByTagName(name)));
-
-    const idMap = new Map();
-    const allowedUp = config.allowedTypes.map(x => x.toUpperCase());
-    allAnn.forEach(el => {
-      const id   = el.getAttribute("ID");
-      const type = el.getAttribute("TYPE");
-      const words = Array.from(el.children).filter(c => c.tagName.toUpperCase() === "W");
-
-      if (!id)
-        validationIssues.push({sev:"error", msg: el.tagName + " is missing an ID attribute", node: el});
-      else
-        idMap.set(id, (idMap.get(id)||0) + 1);
-
-      if (!type)
-        validationIssues.push({sev:"error", msg: el.tagName + " #" + (id||"?") + " is missing TYPE", node: el});
-      else if (allowedUp.length && !allowedUp.includes(type.toUpperCase()))
-        validationIssues.push({sev:"warn", msg: el.tagName + " #" + (id||"?") + " has non-standard TYPE \"" + type + "\"", node: el});
-
-      if (words.length === 0)
-        validationIssues.push({sev:"error", msg: el.tagName + " #" + (id||"?") + " is empty (no words inside)", node: el});
-
-      // check for nested annotations (use children only, not deep querySelectorAll)
-      const nestedAnn = Array.from(el.children).filter(c => names.includes(c.tagName.toUpperCase()));
-      if (nestedAnn.length > 0)
-        validationIssues.push({sev:"error", msg: el.tagName + " #" + (id||"?") + " contains nested annotation", node: el});
-    });
-
-    idMap.forEach((count, id) => {
-      if (count > 1) validationIssues.push({sev:"error", msg: "Duplicate ID \"" + id + "\" used on " + count + " annotations", node: null});
-    });
-
-    // missing-tag heuristic — opt-in only (can be slow on large files)
-    if (document.getElementById("chkHeuristic") && document.getElementById("chkHeuristic").checked){
-      const numberWords = new Set(["एक","दोन","तीन","चार","पाच","सहा","सात","आठ","नऊ","दहा","अकरा","बारा","तेरा","चौदा","पंधरा","सोळा","सतरा","अठरा","एकोणीस","वीस","तीस","चाळीस","पन्नास","साठ","सत्तर","ऐंशी","नव्वद","शंभर","हजार","लाख","कोटी"]);
-      const numRegex = /[0-9०-९]/;
-      Array.from(xmlDoc.getElementsByTagName("W")).forEach(w => {
-        if (names.includes(w.parentNode.tagName.toUpperCase())) return;
-        const t = w.textContent.trim();
-        if (numRegex.test(t) || numberWords.has(t))
-          validationIssues.push({sev:"suggest", msg: "Possible missing tag on word \"" + t + "\"", node: w});
-      });
-    }
-
-    renderValidationPanel();
-    updateStats();
-  }
-
-  function renderValidationPanel(){
-    const v = document.getElementById("validation");
-    if (!xmlDoc){ v.innerHTML = '<div class="insp-empty">Load a file to see checks.</div>'; return; }
-    if (validationIssues.length === 0){ v.innerHTML = '<div class="insp-empty good">No issues found.</div>'; return; }
-    v.innerHTML = validationIssues.map(iss => {
-      const uid = iss.node ? nodeToUid.get(iss.node) : null;
-      return '<div class="val-item val-' + iss.sev + '" ' + (uid?('data-jump="'+uid+'"'):'') + '>' + sevIcon(iss.sev) + ' ' + escapeHtml(iss.msg) + '</div>';
-    }).join("");
-    v.querySelectorAll("[data-jump]").forEach(el => {
-      el.addEventListener("click", () => {
-        const target = document.querySelector('.word[data-uid="'+el.dataset.jump+'"], .annotation[data-uid="'+el.dataset.jump+'"]');
-        if (target){
-          target.scrollIntoView({behavior:"smooth", block:"center"});
-          target.classList.add("flash");
-          setTimeout(() => target.classList.remove("flash"), 1200);
-        }
-      });
-    });
-  }
-
-  // ---------------- export ----------------
-  function prettyPrintXML(xml){
-    const PADDING = "  ";
-    xml = xml.replace(/(>)(<)(\/*)/g, "$1\n$2$3");
-    let pad = 0;
-    return xml.split("\n").map(line => {
-      let indent = 0;
-      if (line.match(/.+<\/\w[^>]*>$/)) indent = 0;
-      else if (line.match(/^<\/\w/)) { pad = Math.max(pad-1, 0); }
-      else if (line.match(/^<\w[^>]*[^\/]>.*$/) && !line.match(/<\?xml/)) indent = 1;
-      else indent = 0;
-      const padding = PADDING.repeat(pad);
-      pad += indent;
-      return padding + line;
-    }).join("\n");
-  }
-
-  function downloadText(content, filename, mime){
-    const blob = new Blob([content], {type: mime});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
-  function exportXML(){
-    if (!xmlDoc){ alert("No file loaded."); return; }
-    const str = new XMLSerializer().serializeToString(xmlDoc);
-    const pretty = prettyPrintXML(str);
-    const base = currentFileName.replace(/\.xml$/i, "");
-    downloadText(pretty, base + "_corrected.xml", "application/xml");
-    log("Exported corrected XML file");
-  }
-
-  function exportLog(){
-    const data = JSON.stringify({ file: currentFileName, exportedAt: new Date().toISOString(), corrections: correctionLog }, null, 2);
-    const base = (currentFileName || "session").replace(/\.xml$/i, "");
-    downloadText(data, base + "_log.json", "application/json");
-  }
-
-  // ---------------- sample ----------------
-  const SAMPLE_XML =
-'<DOC>\n' +
-'  <Sentence ID="1">\n' +
-'    <W>तो</W>\n' +
-'    <NUMEX ID="31" TYPE="QUANTITY"><W>रंगाचे,</W><W>२०-४०</W><W>सेमी</W></NUMEX>\n' +
-'    <W>लांब</W>\n' +
-'    <W>होता</W>\n' +
-'    <W>.</W>\n' +
-'  </Sentence>\n' +
-'  <Sentence ID="2">\n' +
-'    <W>एक</W>\n' +
-'    <W>माणूस</W>\n' +
-'    <W>आला</W>\n' +
-'    <W>.</W>\n' +
-'  </Sentence>\n' +
-'  <Sentence ID="3">\n' +
-'    <NUMEX ID="39" TYPE="QUANTITY"><W>१०</W><W>वर्षांनंतर</W></NUMEX>\n' +
-'    <W>तो</W>\n' +
-'    <W>परतला</W>\n' +
-'    <W>.</W>\n' +
-'  </Sentence>\n' +
-'  <Sentence ID="4">\n' +
-'    <NUMEX ID="42" TYPE="COUNT"><W>५</W></NUMEX>\n' +
-'    <W>किलो</W>\n' +
-'    <NUMEX ID="50" TYPE="EMPTYCHECK"></NUMEX>\n' +
-'  </Sentence>\n' +
-'  <Sentence ID="5">\n' +
-'    <W>उच्च</W>\n' +
-'    <W>तेलाचे</W>\n' +
-'    <W>प्रमाण</W>\n' +
-'    <NUMEX ID="146" TYPE="COUNT"><W>(७०</W><W>ते</W><W>७२%).</W></NUMEX>\n' +
-'  </Sentence>\n' +
-'</DOC>';
-
-  // ---------------- localStorage auto-save ----------------
-  function getSentenceKey(containerEl, idx){
-    const isRoot = (containerEl === xmlDoc.documentElement);
-    return isRoot ? "DOCUMENT" : (containerEl.tagName + (containerEl.getAttribute("ID") || String(idx+1)));
-  }
-
-  function autoSave(){
-    if (!xmlDoc) return;
-    try {
-      const xmlStr = new XMLSerializer().serializeToString(xmlDoc);
-      const payload = {
-        fileName: currentFileName,
-        savedAt: new Date().toISOString(),
-        correctionsCount: correctionLog.length,
-        sentenceProgress,
-        correctionLog: correctionLog.slice(0, 500),
-        xmlStr
-      };
-      localStorage.setItem(LS_KEY, JSON.stringify(payload));
-      // flash the dot
-      const dot = document.getElementById("autosaveDot");
-      dot.classList.add("flash");
-      setTimeout(() => dot.classList.remove("flash"), 1000);
-    } catch(e){ /* storage full or unavailable */ }
-  }
-
-  function scheduleAutoSave(){
-    if (_autoSaveTimer) clearTimeout(_autoSaveTimer);
-    _autoSaveTimer = setTimeout(autoSave, 800);
-  }
-
-  function clearSavedSession(){
-    try { localStorage.removeItem(LS_KEY); } catch(e){}
-  }
-
-  function checkForSavedSession(){
-    try {
-      const raw = localStorage.getItem(LS_KEY);
-      if (!raw) return;
-      const payload = JSON.parse(raw);
-      if (!payload.xmlStr) return;
-      const savedAt = new Date(payload.savedAt);
-      const meta = document.getElementById("restoreMeta");
-      const done = Object.values(payload.sentenceProgress||{}).filter(s=>s==="done").length;
-      const total = Object.keys(payload.sentenceProgress||{}).length;
-      meta.textContent =
-        "File: " + payload.fileName +
-        " · Saved: " + savedAt.toLocaleString() +
-        " · " + (payload.correctionsCount||0) + " corrections" +
-        (total ? " · " + done + "/" + total + " sentences done" : "");
-      document.getElementById("restoreBanner").classList.add("visible");
-    } catch(e){}
-  }
-
-  function restoreSession(){
-    try {
-      const raw = localStorage.getItem(LS_KEY);
-      if (!raw) return;
-      const payload = JSON.parse(raw);
-      currentFileName = payload.fileName || "restored.xml";
-      document.getElementById("fileNameLabel").textContent = currentFileName;
-      sentenceProgress = payload.sentenceProgress || {};
-      correctionLog = payload.correctionLog || [];
-      renderLog();
-      loadXMLString(payload.xmlStr);
-    } catch(e){ alert("Could not restore session: " + e.message); }
-  }
-
-  // heartbeat save every 30 seconds
-  setInterval(() => { if (xmlDoc) autoSave(); }, 30000);
-
-  // ---------------- progress tracker ----------------
-  function getSentenceStatus(key){ return sentenceProgress[key] || "none"; }
-
-  function cycleSentenceStatus(key){
-    const cur = getSentenceStatus(key);
-    const next = cur === "none" ? "inprogress" : cur === "inprogress" ? "done" : "none";
-    sentenceProgress[key] = next;
-    // update just this sentence block without full re-render
-    const allBlocks = document.querySelectorAll('.sentence-block');
-    const block = Array.from(allBlocks).find(b => b.dataset.key === key) || null;
-    if (block){
-      block.dataset.status = next;
-      const btn = block.querySelector(".status-btn");
-      if (btn) btn.textContent = statusIcon(next);
-    }
-    updateProgressBar();
-    scheduleAutoSave();
-  }
-
-  function statusIcon(s){
-    return s === "done" ? "✅" : s === "inprogress" ? "🔄" : "⬜";
-  }
-
-  function updateProgressBar(){
-    if (!xmlDoc){ document.getElementById("progressWrap").classList.remove("visible"); return; }
-    const keys = Object.keys(sentenceProgress);
-    // count all sentence blocks
-    const blocks = document.querySelectorAll(".sentence-block[data-key]");
-    const total = blocks.length;
-    if (total === 0){ document.getElementById("progressWrap").classList.remove("visible"); return; }
-    const done = Array.from(blocks).filter(b => b.dataset.status === "done").length;
-    const inprog = Array.from(blocks).filter(b => b.dataset.status === "inprogress").length;
-    document.getElementById("progressWrap").classList.add("visible");
-    document.getElementById("progressLabel").textContent =
-      "✅ " + done + " done   🔄 " + inprog + " in progress   ⬜ " + (total - done - inprog) + " not reviewed   (total: " + total + ")";
-    document.getElementById("progressFill").style.width = Math.round((done/total)*100) + "%";
-  }
-
-  // ---------------- wiring ----------------
-  document.getElementById("fileInput").addEventListener("change", function(e){
-    const file = e.target.files[0]; if (!file) return;
-    currentFileName = file.name;
-    document.getElementById("fileNameLabel").textContent = file.name;
-    sentenceProgress = {};
-    const reader = new FileReader();
-    reader.onload = ev => { loadXMLString(ev.target.result); autoSave(); };
-    reader.readAsText(file);
-  });
-
-  document.getElementById("loadPasteBtn").addEventListener("click", function(){
-    const v = document.getElementById("pasteArea").value;
-    if (!v.trim()){ alert("Paste some XML first."); return; }
-    currentFileName = "pasted.xml";
-    document.getElementById("fileNameLabel").textContent = "pasted.xml";
-    sentenceProgress = {};
-    loadXMLString(v);
-    autoSave();
-  });
-
-  document.getElementById("loadSampleBtn").addEventListener("click", function(){
-    currentFileName = "sample.xml";
-    document.getElementById("fileNameLabel").textContent = "sample.xml (demo)";
-    sentenceProgress = {};
-    loadXMLString(SAMPLE_XML);
-  });
-
-  document.getElementById("exportXmlBtn").addEventListener("click", function(){
-    exportXML();
-    if (xmlDoc){
-      const clear = confirm("Export complete!\n\nDo you want to clear the saved session from this browser?\n\n• Click OK to clear (you're fully done with this file)\n• Click Cancel to keep it (you may want to continue editing later)");
-      if (clear) clearSavedSession();
-    }
-  });
-  document.getElementById("exportLogBtn").addEventListener("click", exportLog);
-
-  document.getElementById("applyCfgBtn").addEventListener("click", function(){
-    const tagNames = document.getElementById("cfgTagNames").value.split(",").map(s=>s.trim()).filter(Boolean);
-    const types = document.getElementById("cfgTypes").value.split(",").map(s=>s.trim()).filter(Boolean);
-    if (tagNames.length) config.tagNames = tagNames;
-    if (types.length) config.allowedTypes = types.map(t=>t.toUpperCase());
-    render(); runValidationDebounced(); scheduleAutoSave();
-    log("Settings updated — tags: [" + config.tagNames.join(", ") + "]");
-  });
-
-  document.getElementById("restoreYesBtn").addEventListener("click", function(){
-    document.getElementById("restoreBanner").classList.remove("visible");
-    restoreSession();
-  });
-  document.getElementById("restoreNoBtn").addEventListener("click", function(){
-    clearSavedSession();
-    document.getElementById("restoreBanner").classList.remove("visible");
-  });
-
-  // check for saved session on startup
-  checkForSavedSession();
-
-  // initial paint
-  render();
-  renderLog();
-})();
+    </div>}
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
 </script>
 </body>
 </html>
