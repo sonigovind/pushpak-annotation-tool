@@ -142,6 +142,20 @@ body{overflow:hidden;}
 .sp-gap{width:4px;height:24px;background:var(--border);border-radius:2px;cursor:pointer;transition:.15s;flex-shrink:0;}
 .sp-gap:hover{background:var(--accent);transform:scaleX(2);}
 .sp-gap.chosen{background:var(--accent);transform:scaleX(2.5);}
+/* selection applied via DOM, not React re-render */
+.w-tok.sel{background:var(--accent)!important;color:#fff!important;border-radius:3px;}
+.ann.sel-ann .ann-inner{outline:2px solid rgba(255,255,255,.5)!important;outline-offset:1px!important;}
+.ann.mrg-ann .ann-inner{outline:2px dashed var(--accent)!important;}
+.ann-w.sel{background:rgba(255,255,255,.28)!important;border-radius:2px!important;}
+/* same-token highlight */
+.same-tok-hl{background:rgba(245,158,11,.3)!important;border-bottom:2px solid var(--warn)!important;border-radius:2px;}
+/* same-token banner */
+.same-tok-banner{display:flex;align-items:center;gap:10px;padding:8px 14px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);border-radius:7px;margin-bottom:14px;font-size:12.5px;color:var(--warn);flex-wrap:wrap;}
+.same-tok-banner b{color:var(--text);}
+/* find-replace panel */
+.fr-row{display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;}
+.fr-row .sel-inp{flex:1;min-width:80px;margin-bottom:0;}
+.fr-count{font-size:11px;color:var(--text2);margin-bottom:6px;}
 .sp-prev{font-size:12.5px;color:var(--text2);margin-top:6px;line-height:1.6;}
 .sp-prev b{color:var(--text);}
 
@@ -339,7 +353,15 @@ function App(){
   const [activeSent,setActiveSent]=useState(null);
   const [undoStack,setUndoStack]=useState([]);
   const [redoStack,setRedoStack]=useState([]);
-  const [spState,setSpState]=useState({after:-1});
+  const [spState,setSpState]=useState({selected:new Set()});
+  const [sameTokenText,setSameTokenText]=useState(null);
+  const [sameTokenHits,setSameTokenHits]=useState([]);
+  const [sameTokenIdx,setSameTokenIdx]=useState(0);
+  const [frFrom,setFrFrom]=useState("");
+  const [frTo,setFrTo]=useState("");
+  const selAnnRef=useRef(null);
+  const selWordsRef=useRef(new Set());
+  const mergeModeRef=useRef(null);
   const [showDiff,setShowDiff]=useState(false);
   const [origXml,setOrigXml]=useState("");
   const [typeVal,setTypeVal]=useState("");
@@ -451,7 +473,7 @@ function App(){
     snap();const nel=xmlRef.current.createElement(el.tagName);nel.setAttribute("ID",String(nextId()));nel.setAttribute("TYPE",nt||el.getAttribute("TYPE"));
     for(let i=idx;i<ws.length;i++)nel.appendChild(ws[i]);el.parentNode.insertBefore(nel,el.nextSibling);
     pushLog(`[TAG_SPLIT] Split ${el.tagName}#${el.getAttribute("ID")} at ${idx}`,"TAG_SPLIT");
-    setSelAnn(null);setSpState({after:-1});rerender();schedVal();schedAS();
+    setSelAnn(null);setSpState({selected:new Set()});rerender();schedVal();schedAS();
   },[snap,nextId,pushLog,rerender,schedVal,schedAS]);
 
   const mergeAnns=useCallback((u1,u2)=>{
@@ -477,16 +499,44 @@ function App(){
     setSelWords(new Set());rerender();schedVal();schedAS();
   },[snap,nextId,pushLog,rerender,schedVal,schedAS]);
 
-  const splitToken=useCallback((u,after)=>{
+  const splitToken=useCallback((u,gapIndices)=>{
     const el=uidMap.current.get(u);if(!el)return;
-    const chars=[...el.textContent.trim()];const p1=chars.slice(0,after+1).join(""),p2=chars.slice(after+1).join("");
-    if(!p1||!p2)return;snap();const p=el.parentNode;
-    const w1=xmlRef.current.createElement("W");w1.textContent=p1;
-    const w2=xmlRef.current.createElement("W");w2.textContent=p2;
-    p.insertBefore(w1,el);p.insertBefore(w2,el);p.removeChild(el);
-    pushLog(`[TOKEN_SPLIT] Split [${p1+p2}] → [${p1}]+[${p2}]`,"TOKEN_SPLIT");
-    setSelWords(new Set());setSpState({after:-1});rerender();schedVal();schedAS();
+    const chars=[...el.textContent.trim()];
+    const origText=chars.join("");
+    const sorted=[...gapIndices].sort((a,b)=>a-b);
+    if(!sorted.length)return;
+    const parts=[];let start=0;
+    sorted.forEach(g=>{parts.push(chars.slice(start,g+1).join(""));start=g+1;});
+    parts.push(chars.slice(start).join(""));
+    const valid=parts.filter(p=>p.length>0);
+    if(valid.length<2)return;
+    snap();const p=el.parentNode;
+    valid.forEach(pt=>{const w=xmlRef.current.createElement("W");w.textContent=pt;p.insertBefore(w,el);});
+    p.removeChild(el);
+    pushLog(`[TOKEN_SPLIT] Split [${origText}] → ${valid.map(x=>`[${x}]`).join("+")}`,"TOKEN_SPLIT");
+    // same-token search
+    const hits=[];
+    Array.from(xmlRef.current.getElementsByTagName("W")).forEach(w=>{if(w.textContent.trim()===origText)hits.push(w);});
+    if(hits.length>0){setSameTokenText(origText);setSameTokenHits(hits);setSameTokenIdx(0);}
+    setSelWords(new Set());setSpState({selected:new Set()});rerender();schedVal();schedAS();
   },[snap,pushLog,rerender,schedVal,schedAS]);
+
+  const replaceAllTypes=useCallback((fromT,toT)=>{
+    if(!xmlRef.current||!fromT||!toT)return;
+    const names=tagNames.map(t=>t.toUpperCase());
+    let count=0;
+    names.forEach(t=>{
+      Array.from(xmlRef.current.getElementsByTagName(t)).forEach(el=>{
+        if((el.getAttribute("TYPE")||"").toUpperCase()===fromT.toUpperCase()){
+          el.setAttribute("TYPE",toT.toUpperCase());count++;
+        }
+      });
+    });
+    if(count===0){alert(`No tags of type ${fromT} found.`);return;}
+    snap();
+    pushLog(`[TYPE_ERROR] Replaced all ${fromT}→${toT} (${count} tags)`,"TYPE_ERROR");
+    rerender();schedVal();schedAS();
+  },[tagNames,snap,pushLog,rerender,schedVal,schedAS]);
 
   const undo=useCallback(()=>{
     if(!undoStack.length)return;const cur=xmlRef.current?serializeXML(xmlRef.current):"";
@@ -524,12 +574,27 @@ function App(){
   },[]);
 
   // ── keyboard shortcuts ────────────────────────────────────────────────────
+  // keep refs in sync for event delegation
+  useEffect(()=>{selAnnRef.current=selAnn;},[selAnn]);
+  useEffect(()=>{selWordsRef.current=selWords;},[selWords]);
+  useEffect(()=>{mergeModeRef.current=mergeMode;},[mergeMode]);
+
+  // apply selection via CSS class toggling (no sentence re-render)
+  useEffect(()=>{
+    document.querySelectorAll('.w-tok.sel,.ann-w.sel').forEach(e=>e.classList.remove('sel'));
+    document.querySelectorAll('.ann.sel-ann').forEach(e=>e.classList.remove('sel-ann'));
+    document.querySelectorAll('.ann.mrg-ann').forEach(e=>e.classList.remove('mrg-ann'));
+    selWords.forEach(u=>{const e=document.querySelector(`[data-uid="${u}"]`);if(e)e.classList.add('sel');});
+    if(selAnn!==null){const e=document.querySelector(`[data-uid="${selAnn}"][data-kind="ann"]`);if(e)e.classList.add('sel-ann');}
+    if(mergeMode!==null){const e=document.querySelector(`[data-uid="${mergeMode}"][data-kind="ann"]`);if(e)e.classList.add('mrg-ann');}
+  },[selAnn,selWords,mergeMode]);
+
   useEffect(()=>{
     const h=e=>{
       if((e.metaKey||e.ctrlKey)&&e.key==="k"){e.preventDefault();setCmdOpen(o=>!o);setCmdQ("");setCmdHl(0);}
       if((e.metaKey||e.ctrlKey)&&e.key==="z"&&!e.shiftKey){e.preventDefault();undo();}
       if((e.metaKey||e.ctrlKey)&&(e.key==="y"||(e.key==="z"&&e.shiftKey))){e.preventDefault();redo();}
-      if(e.key==="Escape"){setCmdOpen(false);setHelpOpen(false);setSelAnn(null);setSelWords(new Set());setMergeMode(null);}
+      if(e.key==="Escape"){setCmdOpen(false);setHelpOpen(false);setSelAnn(null);setSelWords(new Set());setMergeMode(null);setSameTokenText(null);setSameTokenHits([]);}
     };
     window.addEventListener("keydown",h);return()=>window.removeEventListener("keydown",h);
   },[undo,redo]);
@@ -561,6 +626,29 @@ function App(){
     tagUp.forEach(t=>Array.from(xmlRef.current.getElementsByTagName(t)).forEach(el=>{const tp=(el.getAttribute("TYPE")||"UNSET").toUpperCase();c[tp]=(c[tp]||0)+1;}));
     return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([name,value])=>({name,value,color:cForType(name)}));
   },[ver,tagUp]);
+
+  // sentCanvas: only re-renders on XML change, NOT on selection change
+  const sentCanvas=useMemo(()=>{
+    if(!xmlRef.current)return null;
+    uidMap.current=new Map();n2u.current=new WeakMap();uid.current=1;
+    return sents.map(s=>{
+      const st=sentProg[s.key]||"none";const isLE=s.key===lastEditKey;
+      return<div key={s.key} data-sk={s.key} className={"sent-block"+(isLE?" le-block":"")}>
+        <div className="sent-meta">
+          <span className="sent-id">{s.key}</span>
+          {isLE&&<span className="le-badge">✏ last edit</span>}
+          <div style={{flex:1}}/>
+          <button className="st-btn" title="Cycle status" onClick={()=>{
+            setSentProg(p=>{const cur=p[s.key]||"none";const nxt=cur==="none"?"inprogress":cur==="inprogress"?"done":"none";return{...p,[s.key]:nxt};});schedAS();
+          }}>{st==="done"?"✅":st==="inprogress"?"🔄":"⬜"}</button>
+        </div>
+        <div className="sent-txt" style={{fontFamily:langObj.font,direction:langObj.dir,textAlign:langObj.dir==="rtl"?"right":"left"}}>
+          {Array.from(s.el.childNodes).map((c,i)=><span key={i}>{renderNode(c,i)}</span>)}
+        </div>
+      </div>;
+    });
+  },[ver,sents,sentProg,lastEditKey,langObj,tagUp]);
+  // NOTE: selAnn/selWords/mergeMode intentionally NOT in deps — selection applied via DOM effect
 
   const errCounts=useMemo(()=>{
     const c={};log.forEach(l=>{const m=l.type.match(/TYPE_ERROR|BOUNDARY_ERROR|MISSING_TAG|SPURIOUS_TAG|TAG_SPLIT|TAG_MERGE|TOKEN_SPLIT/);if(m)c[m[0]]=(c[m[0]]||0)+1;});
@@ -611,7 +699,7 @@ function App(){
     return Array.from(child.childNodes).map((c,i)=><span key={i}>{renderNode(c,i)}</span>);
   }
 
-  function handleW(u){if(mergeMode)return;setSelWords(prev=>{const n=new Set(prev);n.has(u)?n.delete(u):n.add(u);return n;});setSelAnn(null);setSpState({after:-1});}
+  function handleW(u){if(mergeMode)return;setSelWords(prev=>{const n=new Set(prev);n.has(u)?n.delete(u):n.add(u);return n;});setSelAnn(null);setSpState({selected:new Set()});}
   function handleAnn(u){
     if(mergeMode!==null){if(mergeMode===u){setMergeMode(null);return;}mergeAnns(mergeMode,u);return;}
     captureSent();setSelAnn(prev=>prev===u?null:u);setSelWords(new Set());setSpState({after:-1});
@@ -730,6 +818,16 @@ function App(){
             <button className="btn" onClick={()=>setHelpOpen(true)}>? How to use</button>
           </div>
         </div>:<>
+          {sameTokenText&&sameTokenHits.length>0&&<div className="same-tok-banner">
+            <span>🔍 <b>{sameTokenHits.length}</b> more token{sameTokenHits.length>1?"s":""} with text <b>"{sameTokenText}"</b> found in document</span>
+            <button className="btn" style={{padding:"3px 10px",fontSize:11}} onClick={()=>{
+              const h=sameTokenHits[sameTokenIdx];if(!h)return;
+              const u=n2u.current.get(h);const el=u?document.querySelector(`[data-uid="${u}"]`):null;
+              if(el){el.classList.add("same-tok-hl");el.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>el.classList.remove("same-tok-hl"),2000);}
+              setSameTokenIdx(i=>(i+1)%sameTokenHits.length);
+            }}>Jump {sameTokenIdx+1}/{sameTokenHits.length} →</button>
+            <button className="btn" style={{padding:"3px 8px",fontSize:11}} onClick={()=>{setSameTokenText(null);setSameTokenHits([]);setSameTokenIdx(0);}}>✕</button>
+          </div>}
           {lastEditKey&&<button className="jmp-btn" onClick={()=>{const el=document.querySelector(`[data-sk="${lastEditKey}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.boxShadow="0 0 0 2px var(--accent)";setTimeout(()=>el.style.boxShadow="",1200);}}}>
             📍 Jump to last edit — {lastEditKey}
           </button>}
@@ -739,26 +837,7 @@ function App(){
             <div className="diff-box"><label>Current (edited)</label><textarea readOnly value={xmlRef.current?serializeXML(xmlRef.current):"" }/></div>
           </div>}
 
-          {(()=>{
-            // rebuild uid maps fresh each render
-            uidMap.current=new Map();n2u.current=new WeakMap();uid.current=1;
-            return sents.map(s=>{
-              const st=sentProg[s.key]||"none";const isLE=s.key===lastEditKey;
-              return<div key={s.key} data-sk={s.key} className={"sent-block"+(isLE?" le-block":"")}>
-                <div className="sent-meta">
-                  <span className="sent-id">{s.key}</span>
-                  {isLE&&<span className="le-badge">✏ last edit</span>}
-                  <div style={{flex:1}}/>
-                  <button className="st-btn" title="Cycle status" onClick={()=>{
-                    setSentProg(p=>{const cur=p[s.key]||"none";const nxt=cur==="none"?"inprogress":cur==="inprogress"?"done":"none";return{...p,[s.key]:nxt};});schedAS();
-                  }}>{st==="done"?"✅":st==="inprogress"?"🔄":"⬜"}</button>
-                </div>
-                <div className="sent-txt" style={{fontFamily:langObj.font,direction:langObj.dir,textAlign:langObj.dir==="rtl"?"right":"left"}}>
-                  {Array.from(s.el.childNodes).map((c,i)=><span key={i}>{renderNode(c,i)}</span>)}
-                </div>
-              </div>;
-            });
-          })()}
+          {sentCanvas}
         </>}
       </main>
 
@@ -801,17 +880,20 @@ function App(){
                 {selAnnWords.length<2?<div className="pempty">Need ≥2 words to split.</div>:<div className="sp-box">
                   <div className="sp-hint">Click gap between words to split</div>
                   <div className="sp-row" style={{fontFamily:langObj.font}}>
-                    {selAnnWords.map((w,i)=><>{i>0&&<div className={"sp-gap"+(spState.after===i-1?" chosen":"")} onClick={()=>setSpState({after:i-1})}/>}<span className="sp-char" style={{fontSize:16}}>{w.textContent.trim()}</span></>)}
+                    {selAnnWords.map((w,i)=><>{i>0&&<div className={"sp-gap"+(spState.selected.has(i-1)?" chosen":"")} onClick={()=>setSpState(s=>{const n=new Set(s.selected);n.has(i-1)?n.delete(i-1):n.add(i-1);return{selected:n};})}/>}<span className="sp-char" style={{fontSize:16}}>{w.textContent.trim()}</span></>)}
                   </div>
-                  {spState.after>=0&&<>
-                    <div className="sp-prev">
-                      <b>{selAnnWords.slice(0,spState.after+1).map(w=>w.textContent.trim()).join(" ")}</b>{" + "}
-                      <b>{selAnnWords.slice(spState.after+1).map(w=>w.textContent.trim()).join(" ")}</b>
-                    </div>
-                    <input className="inp" style={{marginTop:7}} placeholder="Type for second part" list="split-opts" value={splitNewType} onChange={e=>setSplitNewType(e.target.value)}/>
-                    <datalist id="split-opts">{allowedTypes.map(t=><option key={t} value={t}/>)}</datalist>
-                    <button className="btn pri full" onClick={()=>{captureSent();splitAnn(selAnn,spState.after+1,(splitNewType||selAnnEl.getAttribute("TYPE")||"").toUpperCase());setSplitNewType("");}}>✂ Confirm split</button>
-                  </>}
+                  {spState.selected.size>0&&(()=>{
+                    const sorted=[...spState.selected].sort((a,b)=>a-b);
+                    const parts=[];let s2=0;sorted.forEach(g=>{parts.push(selAnnWords.slice(s2,g+1).map(w=>w.textContent.trim()).join(" "));s2=g+1;});parts.push(selAnnWords.slice(s2).map(w=>w.textContent.trim()).join(" "));
+                    return<>
+                      <div className="sp-prev">{parts.map((p,i)=><span key={i}>{i>0?" + ":""}<b>{p}</b></span>)}</div>
+                      {parts.length===2&&<><input className="inp" style={{marginTop:7}} placeholder="Type for second part" list="split-opts" value={splitNewType} onChange={e=>setSplitNewType(e.target.value)}/><datalist id="split-opts">{allowedTypes.map(t=><option key={t} value={t}/>)}</datalist></>}
+                      <button className="btn pri full" onClick={()=>{
+                        if(parts.length===2){captureSent();splitAnn(selAnn,sorted[0]+1,(splitNewType||selAnnEl.getAttribute("TYPE")||"").toUpperCase());setSplitNewType("");}
+                        else alert("For splitting into 3+ parts, use token split (word boundaries only). Each split creates one new tag — split twice.");
+                      }}>✂ Confirm split ({parts.length} parts)</button>
+                    </>;
+                  })()}
                 </div>}
               </div>
               <div className="psec">
@@ -834,12 +916,17 @@ function App(){
                 <div className="sp-box">
                   <div className="sp-hint">Click gap between characters</div>
                   <div className="sp-row" style={{fontFamily:langObj.font}}>
-                    {singleWordChars.map((ch,i)=><>{i>0&&<div className={"sp-gap"+(spState.after===i-1?" chosen":"")} onClick={()=>setSpState({after:i-1})}/>}<span className="sp-char">{ch}</span></>)}
+                    {singleWordChars.map((ch,i)=><>{i>0&&<div className={"sp-gap"+(spState.selected.has(i-1)?" chosen":"")} onClick={()=>setSpState(s=>{const n=new Set(s.selected);n.has(i-1)?n.delete(i-1):n.add(i-1);return{selected:n};})}/>}<span className="sp-char">{ch}</span></>)}
                   </div>
-                  {spState.after>=0&&<>
-                    <div className="sp-prev"><b>{singleWordChars.slice(0,spState.after+1).join("")}</b>{" + "}<b>{singleWordChars.slice(spState.after+1).join("")}</b></div>
-                    <button className="btn pri full" style={{marginTop:7}} onClick={()=>{captureSent();const u=Array.from(selWords)[0];splitToken(u,spState.after);}}>✂ Split token</button>
-                  </>}
+                  {spState.selected.size>0&&(()=>{
+                    const sorted=[...spState.selected].sort((a,b)=>a-b);
+                    const parts=[];let s2=0;sorted.forEach(g=>{parts.push(singleWordChars.slice(s2,g+1).join(""));s2=g+1;});parts.push(singleWordChars.slice(s2).join(""));
+                    const valid=parts.filter(p=>p.length>0);
+                    return<>
+                      <div className="sp-prev" style={{marginBottom:6}}>{valid.map((p,i)=><span key={i}>{i>0?" + ":""}<b>{p}</b></span>)}<span style={{fontSize:11,color:"var(--text2)",marginLeft:6}}>({valid.length} parts)</span></div>
+                      <button className="btn pri full" onClick={()=>{captureSent();const u=Array.from(selWords)[0];splitToken(u,spState.selected);}}>✂ Split into {valid.length} parts</button>
+                    </>;
+                  })()}
                 </div>
               </div>}
               <div className="psec">
@@ -957,6 +1044,32 @@ function App(){
                 if(tags.length)setTagNames(tags);if(types.length)setAllowedTypes(types);
                 schedVal();pushLog("[SETTINGS] Updated config");
               }}>Apply settings</button>
+            </div>
+            <div className="psec">
+              <span className="plbl">Find &amp; Replace (type-level)</span>
+              <div style={{fontSize:11.5,color:"var(--text2)",marginBottom:8,lineHeight:1.5}}>Replace all tags of one entity type with another across the entire document.</div>
+              <div className="fr-row">
+                <select className="sel-inp" value={frFrom} onChange={e=>setFrFrom(e.target.value)}>
+                  <option value="">From type…</option>
+                  {allowedTypes.map(t=><option key={t} value={t}>{t}</option>)}
+                </select>
+                <span style={{color:"var(--text2)",fontSize:13}}>→</span>
+                <select className="sel-inp" value={frTo} onChange={e=>setFrTo(e.target.value)}>
+                  <option value="">To type…</option>
+                  {allowedTypes.map(t=><option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              {frFrom&&frTo&&frFrom!==frTo&&xmlRef.current&&(()=>{
+                const names=tagNames.map(t=>t.toUpperCase());
+                let count=0;names.forEach(t=>{Array.from(xmlRef.current.getElementsByTagName(t)).forEach(el=>{if((el.getAttribute("TYPE")||"").toUpperCase()===frFrom.toUpperCase())count++;});});
+                return<>
+                  <div className="fr-count">{count} tag{count!==1?"s":""} of type <b>{frFrom}</b> found</div>
+                  <button className="btn pri full" disabled={count===0} onClick={()=>{
+                    if(!window.confirm(`Replace all ${count} tag${count!==1?"s":""} of type ${frFrom} → ${frTo}?`))return;
+                    replaceAllTypes(frFrom,frTo);setFrFrom("");setFrTo("");
+                  }}>Replace all {frFrom} → {frTo}</button>
+                </>;
+              })()}
             </div>
             <div className="psec">
               <span className="plbl">Load XML</span>
