@@ -98,7 +98,11 @@ body{overflow:hidden;}
 .ann-inner{padding:1px 6px 3px;border-radius:5px;display:inline-block;}
 .ann:hover .ann-inner{filter:brightness(1.1);}
 .ann.sel-ann .ann-inner{outline:2px solid rgba(255,255,255,.5);outline-offset:1px;}
-.ann-chip{display:block;font-size:10px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:.02em;margin-bottom:1px;line-height:1.2;}
+.ann-chip{display:block;font-size:10px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:.02em;margin-bottom:1px;line-height:1.2;pointer-events:none;user-select:none;}
+.ann-inner{pointer-events:none;}  /* clicks pass through ann-inner to ann */
+.ann{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.w-tok{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.ann-w{touch-action:manipulation;pointer-events:auto;}
 .ann-w{cursor:pointer;border-radius:2px;transition:.1s;display:inline;}
 .ann-w:hover{opacity:.75;text-decoration:underline dashed 1px;}
 .ann-w.sel{background:rgba(255,255,255,.25);border-radius:2px;}
@@ -539,7 +543,14 @@ function App(){
 
   const loadXML=useCallback((str,name,resetP=true)=>{
     const doc=parseXML(str);if(!doc){alert("Could not parse XML.");return;}
-    xmlRef.current=doc;uidMap.current=new Map();n2u.current=new WeakMap();uid.current=1;maxIdRef.current=maxId(doc,tagNames);
+    // clear stable uids from previous document nodes
+    if(xmlRef.current){
+      try{
+        const clearUids=n=>{if(n&&n._puid!==undefined)delete n._puid;Array.from((n&&n.childNodes)||[]).forEach(clearUids);};
+        clearUids(xmlRef.current.documentElement);
+      }catch(e){}
+    }
+    xmlRef.current=doc;uidMap.current=new Map();n2u.current=new WeakMap();uid.current=0;maxIdRef.current=maxId(doc,tagNames);
     if(resetP)setSentProg({});
     setLastEditKey(null);setSelAnn(null);setSelWords(new Set());setMergeMode(null);
     setFileName(name||"document.xml");setUndoStack([]);setRedoStack([]);setOrigXml(str);
@@ -760,9 +771,18 @@ function App(){
   },[ver,tagUp]);
 
   // sentCanvas: only re-renders on XML change, NOT on selection change
+  // stable uid assignment: same XML node always gets same uid across memo re-runs
+  // this prevents stale uid issues when sentCanvas re-runs after an edit
+  function stableUid(node){
+    if(node._puid!==undefined)return node._puid;
+    const u=++uid.current; node._puid=u;
+    return u;
+  }
+
   const sentCanvas=useMemo(()=>{
     if(!xmlRef.current)return null;
-    uidMap.current=new Map();n2u.current=new WeakMap();uid.current=1;
+    // rebuild lookup maps WITHOUT resetting uid counter or clearing node uids
+    uidMap.current=new Map(); n2u.current=new WeakMap();
     return sents.map(s=>{
       const st=sentProg[s.key]||"none";const isLE=s.key===lastEditKey;
       return<div key={s.key} data-sk={s.key} className={"sent-block"+(isLE?" le-block":"")}>
@@ -804,12 +824,12 @@ function App(){
     if(child.nodeType!==1)return null;
     const tag=child.tagName.toUpperCase();
     if(tag==="W"){
-      const u=uid.current++;uidMap.current.set(u,child);n2u.current.set(child,u);
+      const u=stableUid(child);uidMap.current.set(u,child);n2u.current.set(child,u);
       return<span key={u} data-uid={u} data-kind="word" className="w-tok"
         onClick={e=>{e.stopPropagation();handleW(u);}}>{child.textContent.trim()}{" "}</span>;
     }
     if(tagUp.includes(tag)){
-      const u=uid.current++;uidMap.current.set(u,child);n2u.current.set(child,u);
+      const u=stableUid(child);uidMap.current.set(u,child);n2u.current.set(child,u);
       const type=child.getAttribute("TYPE")||"?",id=child.getAttribute("ID")||"?";
       const color=cForType(type);const isSel=u===selAnn,isMrg=u===mergeMode;
       const ws=annWords(child);
@@ -818,7 +838,7 @@ function App(){
         <span className="ann-inner" style={{background:color+"22",borderBottom:`2px solid ${color}`,outline:isMrg?`2px dashed ${color}`:"none"}}>
           <span className="ann-chip" style={{color}}>{tag}:{type} #{id}</span>
           <span>{ws.map((w,i)=>{
-            const wu=uid.current++;uidMap.current.set(wu,w);n2u.current.set(w,wu);
+            const wu=stableUid(w);uidMap.current.set(wu,w);n2u.current.set(w,wu);
             return<span key={wu} data-uid={wu} data-kind="annword" className="ann-w"
               onClick={e=>{e.stopPropagation();handleW(wu);}}>{w.textContent.trim()}{i<ws.length-1?" ":""}</span>;
           })}</span>
@@ -828,10 +848,20 @@ function App(){
     return Array.from(child.childNodes).map((c,i)=><span key={i}>{renderNode(c,i)}</span>);
   }
 
-  function handleW(u){if(mergeModeRef.current!==null)return;setSelWords(prev=>{const n=new Set(prev);n.has(u)?n.delete(u):n.add(u);return n;});setSelAnn(null);setSpState({selected:new Set()});}
+  function handleW(u){
+    try{
+      if(mergeModeRef.current!==null)return;
+      if(!uidMap.current.has(u))return; // stale uid guard
+      setSelWords(prev=>{const n=new Set(prev);n.has(u)?n.delete(u):n.add(u);return n;});
+      setSelAnn(null);setSpState({selected:new Set()});
+    }catch(e){console.error('handleW error:',e);}
+  }
   function handleAnn(u){
+    try{
+    if(!uidMap.current.has(u)){console.warn('stale uid',u);return;} // stale uid guard
     if(mergeModeRef.current!==null){if(mergeModeRef.current===u){setMergeMode(null);return;}mergeAnns(mergeModeRef.current,u);return;}
-    captureSent();setSelAnn(prev=>prev===u?null:u);setSelWords(new Set());setSpState({after:-1});
+    captureSent();setSelAnn(prev=>prev===u?null:u);setSelWords(new Set());setSpState({selected:new Set()});
+    }catch(e){console.error('handleAnn:',e);}
   }
 
   // ── command palette items ────────────────────────────────────────────────
