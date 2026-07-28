@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>पुष्पक — NE Annotation Correction Tool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Marathi&family=Tiro+Devanagari+Hindi&family=Noto+Sans+Bengali:wght@400;500&family=Noto+Sans+Tamil:wght@400;500&family=Noto+Sans+Telugu:wght@400;500&family=Noto+Serif+Gujarati:wght@400;500&family=Noto+Sans+Gurmukhi:wght@400;500&family=Noto+Sans+Oriya:wght@400;500&family=Noto+Sans+Kannada:wght@400;500&family=Noto+Sans+Malayalam:wght@400;500&family=Noto+Nastaliq+Urdu:wght@400;500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -11,6 +14,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/recharts@2/umd/Recharts.js"></script>
 <style>
+
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body,#root{height:100%;font-family:'Inter',sans-serif;}
 body{overflow:hidden;}
@@ -143,10 +147,11 @@ body{overflow:hidden;}
 .sp-gap:hover{background:var(--accent);transform:scaleX(2);}
 .sp-gap.chosen{background:var(--accent);transform:scaleX(2.5);}
 /* selection applied via DOM, not React re-render */
-.w-tok.sel{background:var(--accent)!important;color:#fff!important;border-radius:3px;}
-.ann.sel-ann .ann-inner{outline:2px solid rgba(255,255,255,.5)!important;outline-offset:1px!important;}
-.ann.mrg-ann .ann-inner{outline:2px dashed var(--accent)!important;}
-.ann-w.sel{background:rgba(255,255,255,.28)!important;border-radius:2px!important;}
+/* selection via data-* — React's reconciler ignores these */
+[data-sel="1"]{background:var(--accent)!important;color:#fff!important;border-radius:3px;}
+[data-sel-ann="1"] .ann-inner{outline:2px solid rgba(255,255,255,.5)!important;outline-offset:1px!important;}
+[data-mrg-ann="1"] .ann-inner{outline:2px dashed var(--accent)!important;}
+[data-sel-w="1"]{background:rgba(255,255,255,.28)!important;border-radius:2px!important;}
 /* same-token highlight */
 .same-tok-hl{background:rgba(245,158,11,.3)!important;border-bottom:2px solid var(--warn)!important;border-radius:2px;}
 /* same-token banner */
@@ -200,6 +205,94 @@ body{overflow:hidden;}
 .log-msg{color:var(--text2);line-height:1.4;word-break:break-word;}
 .autosave-dot{width:7px;height:7px;border-radius:50%;background:var(--good);opacity:0;transition:opacity .3s;display:inline-block;margin-left:2px;}
 .autosave-dot.flash{opacity:1;}
+
+/* ── MOBILE RESPONSIVE ──────────────────────────────────────────────────── */
+@media (max-width:768px){
+  body{overflow:auto;}
+  .app{min-height:100vh;height:auto;}
+  .hdr{padding:0 10px;height:48px;}
+  .logo-sub{display:none;}
+  .desk-only{display:none!important;}
+  .body{position:relative;}
+
+  /* Left sidebar: slide-in drawer */
+  .lsb{
+    position:fixed;top:48px;left:0;bottom:56px;z-index:300;
+    width:280px!important;transform:translateX(-100%);
+    transition:transform .25s ease;box-shadow:4px 0 24px rgba(0,0,0,.4);
+  }
+  .lsb.mob-open{transform:translateX(0);}
+
+  /* Right sidebar: bottom sheet */
+  .rsb{
+    position:fixed;bottom:56px;left:0;right:0;z-index:300;
+    width:100%!important;height:65vh;
+    border-left:none;border-top:1px solid var(--border);border-radius:16px 16px 0 0;
+    transform:translateY(100%);transition:transform .25s ease;
+    box-shadow:0 -8px 32px rgba(0,0,0,.4);overflow-y:auto;
+  }
+  .rsb.mob-open{transform:translateY(0);}
+
+  /* Backdrop */
+  .mob-backdrop{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:250;
+  }
+  .mob-backdrop.vis{display:block;}
+
+  /* Bottom nav */
+  .mob-nav{
+    display:flex;position:fixed;bottom:0;left:0;right:0;
+    height:56px;background:var(--surf);border-top:1px solid var(--border);z-index:200;
+  }
+  .mob-nav-item{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;cursor:pointer;color:var(--text2);font-size:10px;font-weight:500;
+    border:none;background:none;transition:.15s;padding:0;font-family:'Inter',sans-serif;
+  }
+  .mob-nav-item.act{color:var(--accent);}
+  .mob-nav-item svg{width:20px;height:20px;}
+
+  /* Sheet handle */
+  .mob-handle{
+    width:36px;height:4px;background:var(--border);border-radius:2px;
+    margin:10px auto 4px;cursor:pointer;flex-shrink:0;
+  }
+
+  /* Center canvas */
+  .ctr{padding-bottom:72px;padding-left:12px;padding-right:12px;}
+
+  /* Larger touch targets */
+  .btn{padding:9px 12px;font-size:13px;min-height:40px;}
+  .iBtn{width:38px;height:38px;}
+  .sp-gap{width:10px;height:34px;border-radius:3px;}
+  .sp-char{padding:6px 10px;font-size:18px;min-width:30px;text-align:center;}
+  .st-btn{font-size:18px;padding:4px 8px;min-width:36px;}
+  .sent-txt{font-size:20px;line-height:3;}
+  .ann-chip{font-size:11px;}
+  .w-tok{padding:2px 4px;}
+  .lchip{padding:5px 9px;font-size:12px;}
+  .ftab{padding:5px 10px;font-size:12px;}
+
+  /* Command palette full width */
+  .cmd-box{width:100vw;border-radius:0;max-height:90vh;}
+  .cmd-ov{padding-top:0;align-items:flex-end;}
+  .cmd-list{max-height:60vh;}
+
+  /* Help modal full screen */
+  .hm-box{width:100vw;max-height:100vh;border-radius:0;}
+  .hm-ov{padding-top:0;}
+
+  /* Diff view stacks */
+  .diff-wrap{grid-template-columns:1fr;}
+  .rtabs{overflow-x:auto;}
+  .rtab{min-width:68px;}
+  .fr-row{flex-direction:column;}
+  .fr-row .sel-inp{width:100%;}
+}
+@media (min-width:769px){
+  .mob-nav{display:none;}
+  .mob-handle{display:none;}
+}
 </style>
 </head>
 <body style="height:100%;background:#0d1117;">
@@ -209,6 +302,7 @@ body{overflow:hidden;}
 </div></div>
 
 <script type="text/babel" data-presets="react">
+
 const {useState,useEffect,useRef,useCallback,useMemo,useReducer}=React;
 const RC=window.Recharts||{};
 const {BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,Cell,PieChart,Pie}=RC;
@@ -327,6 +421,21 @@ function toCoNLL(doc,tagNames){
 function dl(content,name,mime){const b=new Blob([content],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);}
 
 // ── Main App ──────────────────────────────────────────────────────────────────
+class ErrBoundary extends React.Component{
+  constructor(p){super(p);this.state={err:null};}
+  static getDerivedStateFromError(e){return{err:e};}
+  componentDidCatch(e,info){console.error("Pushpak error:",e,info);}
+  render(){
+    if(this.state.err)return<div style={{padding:40,textAlign:"center",color:"#f87171",background:"#0d1117",height:"100vh",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:16}}>
+      <div style={{fontSize:28}}>पुष्पक</div>
+      <div style={{fontSize:14,color:"#8b949e"}}>Something went wrong. Your work is auto-saved.</div>
+      <button onClick={()=>{this.setState({err:null});}} style={{padding:"8px 18px",background:"#7c6af7",color:"#fff",border:"none",borderRadius:6,cursor:"pointer",fontSize:13}}>Try again</button>
+      <div style={{fontSize:11,color:"#8b949e",maxWidth:400,lineHeight:1.5}}>{String(this.state.err)}</div>
+    </div>;
+    return this.props.children;
+  }
+}
+
 function App(){
   const [theme,setTheme]=useState("dark");
   const [lang,setLang]=useState("marathi");
@@ -369,6 +478,9 @@ function App(){
   const [newTypeVal,setNewTypeVal]=useState("");
   const [splitNewType,setSplitNewType]=useState("");
   const [asDot,setAsDot]=useState(false);
+  const [mobLeft,setMobLeft]=useState(false);
+  const [mobRight,setMobRight]=useState(false);
+  const [isMobile,setIsMobile]=useState(typeof window!=='undefined'&&window.innerWidth<=768);
 
   const xmlRef=useRef(null);
   const uidMap=useRef(new Map());
@@ -579,15 +691,35 @@ function App(){
   useEffect(()=>{selWordsRef.current=selWords;},[selWords]);
   useEffect(()=>{mergeModeRef.current=mergeMode;},[mergeMode]);
 
-  // apply selection via CSS class toggling (no sentence re-render)
+  // apply selection via data-* attributes — React's reconciler ignores data-* 
+  // so no conflict with virtual DOM, and no sentence re-render needed
   useEffect(()=>{
-    document.querySelectorAll('.w-tok.sel,.ann-w.sel').forEach(e=>e.classList.remove('sel'));
-    document.querySelectorAll('.ann.sel-ann').forEach(e=>e.classList.remove('sel-ann'));
-    document.querySelectorAll('.ann.mrg-ann').forEach(e=>e.classList.remove('mrg-ann'));
-    selWords.forEach(u=>{const e=document.querySelector(`[data-uid="${u}"]`);if(e)e.classList.add('sel');});
-    if(selAnn!==null){const e=document.querySelector(`[data-uid="${selAnn}"][data-kind="ann"]`);if(e)e.classList.add('sel-ann');}
-    if(mergeMode!==null){const e=document.querySelector(`[data-uid="${mergeMode}"][data-kind="ann"]`);if(e)e.classList.add('mrg-ann');}
+    document.querySelectorAll('[data-sel="1"]').forEach(e=>e.removeAttribute('data-sel'));
+    document.querySelectorAll('[data-sel-ann="1"]').forEach(e=>e.removeAttribute('data-sel-ann'));
+    document.querySelectorAll('[data-mrg-ann="1"]').forEach(e=>e.removeAttribute('data-mrg-ann'));
+    document.querySelectorAll('[data-sel-w="1"]').forEach(e=>e.removeAttribute('data-sel-w'));
+    selWords.forEach(u=>{
+      const e=document.querySelector(`[data-uid="${u}"]`);
+      if(e){
+        const kind=e.dataset.kind;
+        if(kind==='annword')e.setAttribute('data-sel-w','1');
+        else e.setAttribute('data-sel','1');
+      }
+    });
+    if(selAnn!==null){const e=document.querySelector(`[data-uid="${selAnn}"][data-kind="ann"]`);if(e)e.setAttribute('data-sel-ann','1');}
+    if(mergeMode!==null){const e=document.querySelector(`[data-uid="${mergeMode}"][data-kind="ann"]`);if(e)e.setAttribute('data-mrg-ann','1');}
   },[selAnn,selWords,mergeMode]);
+
+  // mobile resize detection
+  useEffect(()=>{
+    const h=()=>setIsMobile(window.innerWidth<=768);
+    window.addEventListener('resize',h);return()=>window.removeEventListener('resize',h);
+  },[]);
+
+  // auto-open inspector sheet on mobile when something is selected
+  useEffect(()=>{
+    if(isMobile&&(selAnn!==null||selWords.size>0)){setMobRight(true);}
+  },[selAnn,selWords,isMobile]);
 
   useEffect(()=>{
     const h=e=>{
@@ -673,8 +805,7 @@ function App(){
     const tag=child.tagName.toUpperCase();
     if(tag==="W"){
       const u=uid.current++;uidMap.current.set(u,child);n2u.current.set(child,u);
-      const isSel=selWords.has(u);
-      return<span key={u} data-uid={u} data-kind="word" className={"w-tok"+(isSel?" sel":"")}
+      return<span key={u} data-uid={u} data-kind="word" className="w-tok"
         onClick={e=>{e.stopPropagation();handleW(u);}}>{child.textContent.trim()}{" "}</span>;
     }
     if(tagUp.includes(tag)){
@@ -688,9 +819,7 @@ function App(){
           <span className="ann-chip" style={{color}}>{tag}:{type} #{id}</span>
           <span>{ws.map((w,i)=>{
             const wu=uid.current++;uidMap.current.set(wu,w);n2u.current.set(w,wu);
-            const isSW=selWords.has(wu);
-            return<span key={wu} data-uid={wu} data-kind="annword" className={"ann-w"+(isSW?" sel":"")}
-              style={isSW?{background:color+"44",borderRadius:"2px"}:{}}
+            return<span key={wu} data-uid={wu} data-kind="annword" className="ann-w"
               onClick={e=>{e.stopPropagation();handleW(wu);}}>{w.textContent.trim()}{i<ws.length-1?" ":""}</span>;
           })}</span>
         </span>
@@ -699,9 +828,9 @@ function App(){
     return Array.from(child.childNodes).map((c,i)=><span key={i}>{renderNode(c,i)}</span>);
   }
 
-  function handleW(u){if(mergeMode)return;setSelWords(prev=>{const n=new Set(prev);n.has(u)?n.delete(u):n.add(u);return n;});setSelAnn(null);setSpState({selected:new Set()});}
+  function handleW(u){if(mergeModeRef.current!==null)return;setSelWords(prev=>{const n=new Set(prev);n.has(u)?n.delete(u):n.add(u);return n;});setSelAnn(null);setSpState({selected:new Set()});}
   function handleAnn(u){
-    if(mergeMode!==null){if(mergeMode===u){setMergeMode(null);return;}mergeAnns(mergeMode,u);return;}
+    if(mergeModeRef.current!==null){if(mergeModeRef.current===u){setMergeMode(null);return;}mergeAnns(mergeModeRef.current,u);return;}
     captureSent();setSelAnn(prev=>prev===u?null:u);setSelWords(new Set());setSpState({after:-1});
   }
 
@@ -732,21 +861,26 @@ function App(){
         const f=e.target.files[0];if(!f)return;
         const r=new FileReader();r.onload=ev=>loadXML(ev.target.result,f.name);r.readAsText(f);e.target.value="";
       }}/>
-      <button className="iBtn" onClick={()=>setLOpen(v=>!v)} title="Toggle sidebar"><I.PanelL/></button>
-      <button className="iBtn" onClick={()=>document.getElementById("file-in").click()} title="Load XML"><I.Upload/></button>
-      <button className="iBtn" disabled={!undoStack.length} onClick={undo} title="Undo"><I.Undo/></button>
-      <button className="iBtn" disabled={!redoStack.length} onClick={redo} title="Redo"><I.Redo/></button>
+      {isMobile
+        ? <button className="iBtn" onClick={()=>{setMobLeft(v=>!v);setMobRight(false);}} title="Menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        : <button className="iBtn" onClick={()=>setLOpen(v=>!v)} title="Toggle sidebar"><I.PanelL/></button>}
+      <button className="iBtn desk-only" onClick={()=>document.getElementById("file-in").click()} title="Load XML"><I.Upload/></button>
+      <button className="iBtn desk-only" disabled={!undoStack.length} onClick={undo} title="Undo"><I.Undo/></button>
+      <button className="iBtn desk-only" disabled={!redoStack.length} onClick={redo} title="Redo"><I.Redo/></button>
       <div className="hdr-gap"/>
       <span style={{fontSize:12,color:"var(--text2)",fontFamily:"'JetBrains Mono',monospace"}}>{fileName}</span>
       <span className={"autosave-dot"+(asDot?" flash":"")} title="Auto-saved"/>
-      <button className="hbtn" onClick={()=>setHelpOpen(true)}>? How to use</button>
-      <button className="kpill" onClick={()=>{setCmdOpen(true);setCmdQ("");setCmdHl(0);}}>
-        <I.Cmd s={13}/> Command palette <kbd>Ctrl+K</kbd>
+      <button className="hbtn desk-only" onClick={()=>setHelpOpen(true)}>? How to use</button>
+      <button className="kpill desk-only" onClick={()=>{setCmdOpen(true);setCmdQ("");setCmdHl(0);}}>
+        <I.Cmd s={13}/> <span className="desk-only">Command palette</span> <kbd>Ctrl+K</kbd>
       </button>
+      {isMobile&&<button className="iBtn" onClick={()=>{setCmdOpen(true);setCmdQ("");setCmdHl(0);}} title="Search"><I.Search s={18}/></button>}
       <button className="iBtn" onClick={expXML} title="Export XML"><I.Download/></button>
-      <button className={"iBtn"+(showDiff?" on":"")} onClick={()=>setShowDiff(v=>!v)} title="XML Diff"><I.Layers/></button>
+      <button className={"iBtn desk-only"+(showDiff?" on":"")} onClick={()=>setShowDiff(v=>!v)} title="XML Diff"><I.Layers/></button>
       <button className="iBtn" onClick={()=>setTheme(t=>t==="dark"?"light":"dark")} title="Toggle theme">{theme==="dark"?<I.Sun/>:<I.Moon/>}</button>
-      <button className="iBtn" onClick={()=>setROpen(v=>!v)} title="Toggle inspector"><I.PanelR/></button>
+      <button className="iBtn desk-only" onClick={()=>setROpen(v=>!v)} title="Toggle inspector"><I.PanelR/></button>
     </header>
 
     <div className="body">
@@ -844,6 +978,7 @@ function App(){
       {/* RIGHT SIDEBAR */}
       <aside className={"rsb"+(rOpen?"":" closed")}>
         {rOpen&&<>
+          {isMobile&&<div className="mob-handle" onClick={()=>setMobRight(false)}/>}
           <div className="rtabs">
             {[["inspector","Inspector"],["help","Help"],["export","Export"],["settings","Settings"]].map(([k,l])=>(
               <div key={k} className={"rtab"+(rTab===k?" act":"")} onClick={()=>setRTab(k)}>{l}</div>
@@ -1083,6 +1218,29 @@ function App(){
       </aside>
     </div>
 
+    {/* MOBILE BACKDROP */}
+    {isMobile&&(mobLeft||mobRight)&&<div className={"mob-backdrop vis"} onClick={()=>{setMobLeft(false);setMobRight(false);}}/>}
+
+    {/* MOBILE BOTTOM NAV */}
+    <nav className="mob-nav">
+      <button className={"mob-nav-item"+(mobLeft?" act":"")} onClick={()=>{setMobLeft(v=>!v);setMobRight(false);}}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        Navigator
+      </button>
+      <button className="mob-nav-item" onClick={()=>document.getElementById("file-in").click()}>
+        <I.Upload s={20}/>Load
+      </button>
+      <button className={"mob-nav-item"+(mobRight?" act":"")} onClick={()=>{setMobRight(v=>!v);setMobLeft(false);}}>
+        <I.Tag s={20}/>Inspector
+      </button>
+      <button className="mob-nav-item" onClick={()=>{setRTab("export");setMobRight(true);setMobLeft(false);}}>
+        <I.Download s={20}/>Export
+      </button>
+      <button className="mob-nav-item" onClick={()=>{setHelpOpen(true);}}>
+        <I.Help s={20}/>Help
+      </button>
+    </nav>
+
     {/* COMMAND PALETTE */}
     {cmdOpen&&<div className="cmd-ov" onClick={()=>setCmdOpen(false)}>
       <div className="cmd-box" onClick={e=>e.stopPropagation()}>
@@ -1204,7 +1362,8 @@ function App(){
   </div>;
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+ReactDOM.createRoot(document.getElementById("root")).render(<ErrBoundary><App/></ErrBoundary>);
+
 </script>
 </body>
 </html>
